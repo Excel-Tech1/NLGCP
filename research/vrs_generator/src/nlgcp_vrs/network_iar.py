@@ -562,6 +562,222 @@ def solve_if_narrowlane_with_zwd(
     }
 
 
+def solve_if_narrowlane_two_zwd(
+    *,
+    sat_ids: list[str],
+    epoch_obs: list[dict[str, tuple[float, float, float, float]]],
+    fixed_wl_by_sat: dict[str, int],
+    freq1_hz: float = GPS_L1_HZ,
+    freq2_hz: float = GPS_L2_HZ,
+    prior_zwd_sigma_m: float = 0.20,
+    phase_if_sigma_m: float = 0.015,
+    ratio_threshold: float = 3.0,
+    min_success_rate: float = 0.995,
+    max_postfix_rms_m: float = 0.025,
+    min_par_sats: int = 4,
+) -> dict[str, Any]:
+    """Jointly estimate TWO independent station ZWDs (dZWD_A, dZWD_B) + DD N1 via LAMBDA/PAR.
+
+    Corrects the single-delta-ZWD approximation across strong north-south humidity
+    gradients (e.g. dry Harmattan inland vs. humid coastal Nigeria) by parameterizing
+    station A and station B wet mapping double differences separately:
+      ``y_IF - IF_WL_COEFF * N_WL[s] = -dd_mw_A * dZWD_A + dd_mw_B * dZWD_B + lambda_NL * N1[s]``
+
+    Each element of ``epoch_obs`` maps ``sat -> (dd_l_if_minus_geom_apriori_m, dd_mw_a, dd_mw_b,
+    weight)``. Supports any CDMA dual-frequency band (GPS L1/L2, Galileo E1/E5a, E1/E5b).
+    """
+    if freq1_hz <= 0.0 or freq2_hz <= 0.0 or freq1_hz == freq2_hz:
+        return {
+            "status": str(AmbiguityStatus.FLOAT_ONLY),
+            "reason": "invalid_frequencies",
+            "n_sats_total": len(sat_ids),
+            "n_sats_fixed": 0,
+            "fixed_n1": {},
+        }
+    lam_nl = SPEED_OF_LIGHT_M_S / (freq1_hz + freq2_hz)
+    lam2 = SPEED_OF_LIGHT_M_S / freq2_hz
+    alpha2 = (freq2_hz**2) / (freq1_hz**2 - freq2_hz**2)
+    if_wl_coeff = alpha2 * lam2
+
+    m = len(sat_ids)
+    if m < min_par_sats:
+        return {
+            "status": str(AmbiguityStatus.FLOAT_ONLY),
+            "reason": f"insufficient_wl_fixed_sats({m}<{min_par_sats})",
+            "n_sats_total": m,
+            "n_sats_fixed": 0,
+            "fixed_n1": {},
+        }
+    dim = 2 + m
+    sat_idx = {s: i for i, s in enumerate(sat_ids)}
+    ata = [[0.0] * dim for _ in range(dim)]
+    atb = [0.0] * dim
+    prior_inv_var = 1.0 / (prior_zwd_sigma_m**2)
+    ata[0][0] += prior_inv_var
+    ata[1][1] += prior_inv_var
+    inv_var = 1.0 / (phase_if_sigma_m**2)
+    obs_list: list[tuple[int, float, float, float, float]] = []
+
+    for ep_map in epoch_obs:
+        for s, (y_if, dd_mwa, dd_mwb, w_el) in ep_map.items():
+            if s not in sat_idx or s not in fixed_wl_by_sat:
+                continue
+            j = 2 + sat_idx[s]
+            y = y_if - if_wl_coeff * fixed_wl_by_sat[s]
+            wt = inv_var * w_el
+            ca, cb, cn = -dd_mwa, dd_mwb, lam_nl
+            ata[0][0] += wt * ca * ca
+            ata[0][1] += wt * ca * cb
+            ata[1][0] += wt * cb * ca
+            ata[1][1] += wt * cb * cb
+            ata[0][j] += wt * ca * cn
+            ata[j][0] += wt * ca * cn
+            ata[1][j] += wt * cb * cn
+            ata[j][1] += wt * cb * cn
+            ata[j][j] += wt * cn * cn
+            atb[0] += wt * ca * y
+            atb[1] += wt * cb * y
+            atb[j] += wt * cn * y
+            obs_list.append((sat_idx[s], y, ca, cb, w_el))
+
+    n_obs = len(obs_list)
+    if n_obs < dim + 10:
+        return {
+            "status": str(AmbiguityStatus.FLOAT_ONLY),
+            "reason": f"insufficient_observations({n_obs})",
+            "n_sats_total": m,
+            "n_sats_fixed": 0,
+            "fixed_n1": {},
+            "n_obs": n_obs,
+        }
+
+    try:
+        x_hat = _solve_linear_system(ata, atb)
+        q_xx = _invert_matrix(ata)
+    except ValueError as exc:
+        return {
+            "status": str(AmbiguityStatus.FLOAT_ONLY),
+            "reason": f"singular_normal_matrix({exc})",
+            "n_sats_total": m,
+            "n_sats_fixed": 0,
+            "fixed_n1": {},
+            "n_obs": n_obs,
+        }
+
+    rss_float = sum(
+        w * (y - (ca * x_hat[0] + cb * x_hat[1] + lam_nl * x_hat[2 + si])) ** 2
+        for si, y, ca, cb, w in obs_list
+    )
+    dof = max(1, n_obs - dim)
+    rms_float_m = math.sqrt(rss_float / n_obs)
+    s0_scale = max(1.0, (rss_float * inv_var) / dof)
+
+    a_hat_all = [x_hat[2 + i] for i in range(m)]
+    q_aa_all = [[q_xx[2 + i][2 + j] * s0_scale for j in range(m)] for i in range(m)]
+
+    active = list(range(m))
+    best_res: LambdaResult | None = None
+    best_active: list[int] = active[:]
+    best_postfix_rms = math.nan
+
+    while len(active) >= min_par_sats:
+        sub_a = [a_hat_all[i] for i in active]
+        sub_q = [[q_aa_all[i][j] for j in active] for i in active]
+        lres = lambda_ils_resolve(
+            sub_a, sub_q, ratio_threshold=ratio_threshold, min_success_rate=min_success_rate
+        )
+        if best_res is None:
+            best_res = lres
+            best_active = active[:]
+        if lres.status == AmbiguityStatus.FIXED_VALIDATED and lres.a_fixed is not None:
+            fixed_map = {active[k]: lres.a_fixed[k] for k in range(len(active))}
+            z_ata = [[prior_inv_var, 0.0], [0.0, prior_inv_var]]
+            z_atb = [0.0, 0.0]
+            for si, y, ca, cb, w in obs_list:
+                if si in fixed_map:
+                    wt = inv_var * w
+                    yr = y - lam_nl * fixed_map[si]
+                    z_ata[0][0] += wt * ca * ca
+                    z_ata[0][1] += wt * ca * cb
+                    z_ata[1][0] += wt * cb * ca
+                    z_ata[1][1] += wt * cb * cb
+                    z_atb[0] += wt * ca * yr
+                    z_atb[1] += wt * cb * yr
+            zf = _solve_linear_system(z_ata, z_atb)
+            sq_fix = [
+                (y - ca * zf[0] - cb * zf[1] - lam_nl * fixed_map[si]) ** 2
+                for si, y, ca, cb, _ in obs_list
+                if si in fixed_map
+            ]
+            postfix_rms = math.sqrt(sum(sq_fix) / max(1, len(sq_fix)))
+            best_postfix_rms = postfix_rms
+            if postfix_rms <= max_postfix_rms_m:
+                st_out = (
+                    AmbiguityStatus.FIXED_VALIDATED
+                    if len(active) == m
+                    else AmbiguityStatus.PARTIAL_FIXED_VALIDATED
+                )
+                return {
+                    "status": str(st_out),
+                    "n_sats_total": m,
+                    "n_sats_fixed": len(active),
+                    "fixed_sats": [sat_ids[i] for i in active],
+                    "fixed_n1": {sat_ids[active[k]]: lres.a_fixed[k] for k in range(len(active))},
+                    "dzwd_a_float_m": round(x_hat[0], 5),
+                    "dzwd_b_float_m": round(x_hat[1], 5),
+                    "dzwd_a_fixed_m": round(zf[0], 5),
+                    "dzwd_b_fixed_m": round(zf[1], 5),
+                    "float_if_rms_m": round(rms_float_m, 5),
+                    "postfix_if_rms_m": round(postfix_rms, 5),
+                    "variance_factor_s0_sq": round(s0_scale, 3),
+                    "ratio": round(lres.ratio, 3),
+                    "bootstrapped_success_rate": round(lres.bootstrapped_success_rate, 6),
+                    "decorrelation_gain": round(lres.decorrelation_gain, 2),
+                    "reasons": ["OK"],
+                }
+            best_res = LambdaResult(
+                lres.dimension,
+                AmbiguityStatus.REJECTED_FALSE_FIX,
+                None,
+                None,
+                lres.a_second,
+                lres.d1_sq,
+                lres.d2_sq,
+                lres.ratio,
+                lres.bootstrapped_success_rate,
+                lres.decorrelation_gain,
+                (f"postfix_rms({postfix_rms:.4f}m>{max_postfix_rms_m}m)",),
+            )
+            best_active = active[:]
+
+        worst = max(active, key=lambda idx: q_aa_all[idx][idx])
+        active = [idx for idx in active if idx != worst]
+
+    assert best_res is not None
+    return {
+        "status": str(
+            AmbiguityStatus.REJECTED_FALSE_FIX
+            if best_res.status == AmbiguityStatus.REJECTED_FALSE_FIX
+            else AmbiguityStatus.FLOAT_ONLY
+        ),
+        "n_sats_total": m,
+        "n_sats_fixed": 0,
+        "fixed_sats": [],
+        "fixed_n1": {},
+        "float_n1": {sat_ids[i]: round(a_hat_all[i], 4) for i in range(m)},
+        "dzwd_a_float_m": round(x_hat[0], 5),
+        "dzwd_b_float_m": round(x_hat[1], 5),
+        "float_if_rms_m": round(rms_float_m, 5),
+        "postfix_if_rms_m": round(best_postfix_rms, 5) if math.isfinite(best_postfix_rms) else None,
+        "variance_factor_s0_sq": round(s0_scale, 3),
+        "ratio": round(best_res.ratio, 3),
+        "bootstrapped_success_rate": round(best_res.bootstrapped_success_rate, 6),
+        "decorrelation_gain": round(best_res.decorrelation_gain, 2),
+        "reasons": list(best_res.reasons),
+        "attempted_subset_size": len(best_active),
+    }
+
+
 def check_network_loop_closure(
     n_ab: dict[str, int], n_bc: dict[str, int], n_ac: dict[str, int]
 ) -> dict[str, Any]:
@@ -616,6 +832,9 @@ class FalseFixGuardConfig:
     min_persistence_epochs: int = 3
     max_roti_tecu_per_min: float = 0.50
     max_uncorrected_baseline_km: float = 30.0
+    require_network_iar_fixed: bool = False
+    max_fractional_cycle_offset: float = 0.25
+    max_vrs_weight_norm: float = 2.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -672,6 +891,11 @@ def audit_rover_fix_stream(
         cycle_slip = bool(ep.get("cycle_slip", False))
         gap_s = float(ep.get("gap_s", 0.0))
         dop = ep.get("dop")
+        network_iar_fixed = ep.get("network_iar_fixed")
+        frac_offset_cyc = ep.get("fractional_cycle_offset")
+        vrs_weight_norm = ep.get("vrs_weight_norm")
+        continuity_break = bool(ep.get("continuity_break", False))
+        bias_valid = bool(ep.get("bias_valid", True))
 
         if q == 2 and pos_t is not None and ref_healthy:
             last_float_pos = pos_t
@@ -689,6 +913,24 @@ def audit_rover_fix_stream(
         reasons: list[str] = []
         if not ref_healthy:
             reasons.append("reference_station_unhealthy")
+        if not bias_valid:
+            reasons.append("invalid_or_missing_bias_model")
+        if continuity_break:
+            reasons.append("vrs_continuity_or_anchor_handover_break")
+        if cfg.require_network_iar_fixed and network_iar_fixed is not True:
+            reasons.append("upstream_network_iar_unfixed")
+        if (
+            frac_offset_cyc is not None
+            and abs(float(frac_offset_cyc)) > cfg.max_fractional_cycle_offset
+        ):
+            reasons.append(
+                f"fractional_cycle_offset("
+                f"{abs(float(frac_offset_cyc)):.3f}>{cfg.max_fractional_cycle_offset})"
+            )
+        if vrs_weight_norm is not None and float(vrs_weight_norm) > cfg.max_vrs_weight_norm:
+            reasons.append(
+                f"weak_vrs_geometry_weight_norm({float(vrs_weight_norm):.2f}>{cfg.max_vrs_weight_norm})"
+            )
         if cycle_slip:
             reasons.append("active_cycle_slip")
         if gap_s > cfg.max_age_s:

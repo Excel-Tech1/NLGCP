@@ -136,4 +136,5 @@ files = [
   "scripts/run_b05_atmospheric_sprint.py",
   "scripts/run_b03_network_iar_sprint.py",
   "scripts/run_b09_cors_assessment.py",
+  "scripts/run_fixed_vrs_validation.py",
 ]
