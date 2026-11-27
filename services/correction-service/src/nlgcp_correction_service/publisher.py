@@ -332,10 +332,11 @@ class MountpointBroker:
         ):
             self._diagnostics.record_rejected_frame()
             raise PublicationError("experimental VRS artifact provenance is incomplete")
-        if artifact.mode != "VRS_EXPERIMENTAL":
+        if artifact.mode not in ("VRS_EXPERIMENTAL", "VRS_EXPERIMENTAL_FIXED"):
             self._diagnostics.record_rejected_frame()
             raise PublicationError(
-                f"experimental VRS artifact mode must be 'VRS_EXPERIMENTAL', got {artifact.mode!r}"
+                "experimental VRS artifact mode must be 'VRS_EXPERIMENTAL' or "
+                f"'VRS_EXPERIMENTAL_FIXED', got {artifact.mode!r}"
             )
         if artifact.generation_status != str(GenerationStatus.ENCODED):
             self._diagnostics.record_rejected_frame()

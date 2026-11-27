@@ -70,6 +70,7 @@ testpaths = [
   "research/rover_benchmark/tests",
   "research/research_archive/tests",
   "services/correction-service/tests",
+  "tests/e2e",
 ]
 
 [tool.ruff]
@@ -119,6 +120,7 @@ files = [
   "research/research_archive/tests",
   "services/correction-service/src",
   "services/correction-service/tests",
+  "tests/e2e",
   "scripts/run_gnss_qc.py",
   "scripts/run_single_base_rtk.py",
   "scripts/run_network_rtk.py",
@@ -137,4 +139,5 @@ files = [
   "scripts/run_b03_network_iar_sprint.py",
   "scripts/run_b09_cors_assessment.py",
   "scripts/run_fixed_vrs_validation.py",
+  "scripts/run_e2e_system_validation.py",
 ]

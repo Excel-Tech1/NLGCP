@@ -39,6 +39,9 @@ class ControlPlaneState:
 
     attached_caster: Any | None = None
     event_bus: Any | None = None
+    database_status: str = "UNKNOWN"
+    nats_status: str = "UNKNOWN"
+    ingestor_status: str = "UNKNOWN"
     rtcm_generation_counters: dict[str, int] = field(
         default_factory=lambda: {
             "requests_total": 0,
@@ -93,7 +96,7 @@ def _open_security_finding_counts() -> dict[str, int]:
         return {"open": 0, "total": 0}
     try:
         data = json.loads(_ARCHIVE_SECURITY_JSON.read_text(encoding="utf-8"))
-        findings = data.get("findings", [])
+        findings = data.get("security_findings") or data.get("findings", [])
         return {
             "total": len(findings),
             "open": sum(1 for f in findings if f.get("status") == "OPEN"),
@@ -115,6 +118,9 @@ def health_summary() -> dict[str, Any]:
         "process_health": "OK",
         "control_plane_separated_from_correction_plane": True,
         "caster_status": caster_status,
+        "database_status": control_plane_state.database_status,
+        "nats_status": control_plane_state.nats_status,
+        "ingestor_status": control_plane_state.ingestor_status,
         "event_bus_stats": (
             control_plane_state.event_bus.stats() if control_plane_state.event_bus else None
         ),
@@ -224,7 +230,8 @@ def caster_mountpoints() -> dict[str, Any]:
                 {
                     "name": defn.name,
                     "identifier": defn.identifier,
-                    "format": defn.rtcm_format,
+                    "format": getattr(defn, "format_name", "UNKNOWN"),
+                    "format_details": getattr(defn, "format_details", "UNKNOWN"),
                     "nav_system": defn.nav_system,
                     "synthetic_only": defn.synthetic_only,
                     "experimental_vrs_only": defn.experimental_vrs_only,
@@ -290,6 +297,7 @@ def scientific_readiness() -> dict[str, Any]:
             "phase16_field_receiver_validation": "BLOCKED_HARDWARE_ACCESS",
             "b04_2011_coordinates": "VERIFIED_IGS05_IGS08_PPP_FLOAT",
             "b05_causal_atmosphere": "INDEPENDENTLY_VALIDATED_RESEARCH_ONLY",
+            "fixed_vrs_synthesis": "AUTHENTIC_DATA_VALIDATED_RESEARCH_ONLY_NOT_OPERATIONAL",
         },
         "security_findings": _open_security_finding_counts(),
         "notice": (
