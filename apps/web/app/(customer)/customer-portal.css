@@ -22,6 +22,10 @@
   --accent: #111111;
   --accent-hover: #333333;
 
+  --vanilla-orange: #e8a13b;
+  --vanilla-orange-strong: #c67f1e;
+  --vanilla-orange-ink: #111111;
+
   --status-success: #238636;
   --status-warning: #c77818;
   --status-error: #cf3030;
@@ -194,7 +198,7 @@
 .cp-brand-mark {
   display: inline-flex;
   flex: 0 0 auto;
-  color: var(--text-primary);
+  color: var(--vanilla-orange);
 }
 
 .cp-brand-copy {
@@ -231,6 +235,7 @@
 }
 
 .cp-nav-item {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 11px;
@@ -254,6 +259,17 @@
   color: var(--text-primary);
 }
 
+.cp-nav-item--active::before {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--vanilla-orange);
+  content: "";
+}
+
 .cp-nav-icon {
   display: inline-flex;
   flex: 0 0 auto;
@@ -261,9 +277,12 @@
   color: var(--text-muted);
 }
 
-.cp-nav-item--active .cp-nav-icon,
 .cp-nav-item:hover .cp-nav-icon {
   color: var(--text-primary);
+}
+
+.cp-nav-item--active .cp-nav-icon {
+  color: var(--vanilla-orange);
 }
 
 .cp-nav-copy {
@@ -315,7 +334,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--status-warning);
+  background: var(--vanilla-orange);
 }
 
 .cp-viewport {
@@ -423,8 +442,8 @@
   height: 15px;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--button-primary);
-  color: var(--button-primary-text);
+  background: var(--vanilla-orange);
+  color: var(--vanilla-orange-ink);
   font-size: 8.5px;
   font-weight: 600;
 }
@@ -453,8 +472,8 @@
   height: 30px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--button-primary);
-  color: var(--button-primary-text);
+  background: var(--vanilla-orange);
+  color: var(--vanilla-orange-ink);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -581,7 +600,7 @@
   margin-top: 5px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--text-primary);
+  background: var(--vanilla-orange);
 }
 
 .cp-notification-body {
@@ -756,15 +775,15 @@
 }
 
 .cp-button--primary {
-  border-color: var(--button-primary);
-  background: var(--button-primary);
-  color: var(--button-primary-text);
+  border-color: var(--vanilla-orange);
+  background: var(--vanilla-orange);
+  color: var(--vanilla-orange-ink);
 }
 
 .cp-button--primary:hover:not(:disabled) {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-  color: var(--button-primary-text);
+  border-color: var(--vanilla-orange-strong);
+  background: var(--vanilla-orange-strong);
+  color: var(--vanilla-orange-ink);
 }
 
 .cp-button--secondary {
@@ -884,7 +903,7 @@
 }
 
 .cp-filter-tab--active {
-  border-bottom-color: var(--text-primary);
+  border-bottom-color: var(--vanilla-orange-strong);
   color: var(--text-primary);
 }
 
@@ -972,7 +991,7 @@
   gap: 12px;
   padding: 13px 15px;
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--text-primary);
+  border-left: 3px solid var(--vanilla-orange);
   background: var(--surface-secondary);
 }
 
@@ -1496,7 +1515,8 @@
 }
 
 .cp-service-option--selected {
-  border-color: var(--text-primary);
+  border-color: var(--vanilla-orange-strong);
+  box-shadow: inset 0 0 0 1px var(--vanilla-orange-strong);
 }
 
 .cp-radio-input {
@@ -1522,14 +1542,14 @@
 }
 
 .cp-radio-input:checked + .cp-radio-mark {
-  border-color: var(--text-primary);
+  border-color: var(--vanilla-orange-strong);
 }
 
 .cp-radio-input:checked + .cp-radio-mark::after {
   position: absolute;
   inset: 3px;
   border-radius: 50%;
-  background: var(--text-primary);
+  background: var(--vanilla-orange);
   content: "";
 }
 
@@ -1869,7 +1889,7 @@
 }
 
 .cp-tab--active {
-  border-bottom-color: var(--text-primary);
+  border-bottom-color: var(--vanilla-orange-strong);
   color: var(--text-primary);
 }
 
@@ -2237,7 +2257,8 @@
 }
 
 .cp-plan--selected {
-  border-color: var(--text-primary);
+  border-color: var(--vanilla-orange-strong);
+  box-shadow: inset 0 0 0 1px var(--vanilla-orange-strong);
 }
 
 .cp-plan-header h3 {
@@ -2738,6 +2759,7 @@
 
 .cp-auth-brand-mark {
   display: inline-flex;
+  color: var(--vanilla-orange);
 }
 
 .cp-auth-brand-name {
@@ -2761,7 +2783,7 @@
 }
 
 .cp-auth-brand-eyebrow {
-  color: #a3a3a3;
+  color: var(--vanilla-orange);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.13em;

@@ -10,7 +10,7 @@
 
 **Frozen research branch:** `research/nlgcp-14-day-beta-sprint` @ `2706354` (untouched)
 
-**Git operations:** one local commit for review; zero pushes, merges, rebases, or amends performed
+**Git operations:** local commits for review; zero pushes, merges, rebases, or amends performed
 
 ---
 
@@ -80,6 +80,10 @@ Defined in `apps/web/app/(customer)/customer-portal.css` under `.cp-root`:
 --accent: #111111;
 --accent-hover: #333333;
 
+--vanilla-orange: #e8a13b;
+--vanilla-orange-strong: #c67f1e;
+--vanilla-orange-ink: #111111;
+
 --status-success: #238636;
 --status-warning: #c77818;
 --status-error: #cf3030;
@@ -90,6 +94,7 @@ Defined in `apps/web/app/(customer)/customer-portal.css` under `.cp-root`:
 ```
 
 - Light monochrome content surface with a fixed dark navigation sidebar and functional status colours used sparingly.
+- Vanilla orange (`#e8a13b`) is the brand accent: sidebar logo and active navigation marker/icon, avatar and notification badges, primary actions, selected services/plans, active tab underlines, unread indicators, and authentication-brand accents. Orange fills use dark ink, while borders and underlines on white use the darker `#c67f1e` for contrast. Functional success/warning/error/info colours remain distinct and semantically reserved.
 - Compact panels, hairline borders, restrained radii, no gradients, no glows, no glass effects, and no oversized marketing cards.
 - Responsive breakpoints at `1280px`, `1100px`, `1024px`, `760px`, and `480px`; reduced-motion support included.
 - Mobile sidebar drawer with backdrop, Escape dismissal, and accessible expanded state.
