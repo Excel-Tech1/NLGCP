@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "NEXT_TEST_WASM=1 next dev --webpack",
     "build": "NEXT_TEST_WASM=1 next build --webpack",
-    "start": "next start",
+    "start": "NEXT_TEST_WASM=1 next start",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "next": "16.3.2",
@@ -15,12 +16,21 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "26.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "^4.7.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.2",
-    "typescript": "6.0.3"
+    "jsdom": "^26.1.0",
+    "typescript": "6.0.3",
+    "vitest": "^3.2.7"
   },
-  "engines": {"node": ">=20.9"}
+  "engines": {
+    "node": ">=20.9"
+  }
 }

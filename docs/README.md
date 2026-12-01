@@ -18,7 +18,7 @@ The technical documentation supplied for NLGCP is authoritative. Add documents u
 | Operations | `development.md` |
 | Research | `../research/README.md` |
 | Roadmap | `../PROJECT_STATUS.md` |
-| UI/UX | `../apps/web/` foundation; detailed design deferred |
+| UI/UX | `../apps/web/`; `phase13/` Operations Centre; `customer-portal/` CP-01 Customer Portal |
 
 ---
 

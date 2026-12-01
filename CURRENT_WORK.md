@@ -1,5 +1,29 @@
 # Current Work
 
+## Phase 13 Customer Portal — CP-01 Frontend Foundation (2026-12-01)
+
+Completed the CP-01 customer portal frontend foundation on pre-existing branch `phase13/customer-portal` at baseline `2706354`, committed locally for review with zero pushes/merges/rebases/amends. The Operations Centre Mission Control 2.0 work and frozen research branch are preserved.
+
+- **Delivered:** Separate customer portal with `/portal` plus seven sub-routes (`corrections`, `ntrip`, `devices`, `usage`, `subscriptions`, `support`, `settings`) and authentication prototypes at `/login`, `/register`, and `/forgot-password`. Includes responsive monochrome shell, mobile drawer, notifications/profile menus, local device CRUD, support ticket creation, usage filters, plan comparison, settings validation, copy controls, tabs, empty states, and provenance labels.
+- **Architecture:** Customer route group `apps/web/app/(customer)/` plus path-aware `components/shell/AppChrome.tsx`; customer paths avoid `TelemetryProvider`/`MissionControlShell`, while all other routes retain the Operations shell. Customer CSS is scoped under `.cp-root` to prevent token collisions with Operations `app/style.css`. Only shared change is `app/layout.tsx` rendering `AppChrome`; Operations pages, components, API client, tests, and styles were not refactored.
+- **Design:** Exact requested monochrome tokens (`#ffffff`, `#f7f7f7`, `#ededed`, `#111111`, `#737373`, `#999999`, `#e5e5e5`, `#d4d4d4`), functional status colours only, compact hairline panels, no gradients/glows/oversized cards, breakpoints at `1280/1100/1024/760/480px`, and reduced-motion support. No new dependencies, external fonts, assets, or charts.
+- **Data and boundaries:** `lib/portal/*` typed demo fixtures and `PortalDemoProvider` local state only; devices/tickets/preferences reset on reload. No backend, API, auth, session, payment, entitlement, NTRIP provisioning, or raw-data/scientific changes. Placeholder credentials and explicit prototype-only notices on every auth flow. Customer metadata is `noindex`.
+- **Verification:** `22/22` new CP-01 tests plus existing Operations tests total `60/60` PASS; ESLint, `tsc --noEmit`, and Next.js production build PASS. Production route smoke QA: all 11 customer/auth routes HTTP `200` with no Operations shell leakage; `/dashboard` retains `OPERATIONAL APPROVAL: FORBIDDEN`, Mission Control navigation, and `Reference Stations`. `git diff --check` PASS.
+- **Limitation:** no local Chromium/Playwright/Puppeteer available, so screenshot-based desktop/mobile visual QA and scroll-overflow inspection were not performed and are not claimed.
+- **Docs:** `docs/customer-portal/cp01_customer_portal_handover.md` records architecture, routes, design tokens, interactions, evidence, file inventory, reproduction, and limitations.
+
+## Phase 13 Operations Centre — Mission Control 2.0 Dashboard (2026-12-01)
+
+Completed the read-only Operations Centre visual and functional build from `2706354` and committed it locally on `phase13/customer-portal` with zero pushes/merges/rebases/amends; the `phase13/operations-centre-dashboard` ref remains at baseline. The frozen research branch remains untouched.
+
+- **Delivered:** Mission Control 2.0 shell plus all eight routes (`/`, `/dashboard`, `/dashboard/{stations,network,corrections,rtcm,ntrip,diagnostics,administration}`). Overview and seven dedicated monitoring views use only the existing 12 read-only `/api/v1` endpoints.
+- **Design system:** centralised tokens (`--bg #16171b`, `--panel #1f2127`, `--border #2c2f36`, `--text #e6e8ec`, `--text-dim #8b909a`, `--accent #2f9bff`, `--info #4c8dff`, `--ok #3fb950`, `--warn #e8833a`, `--err #e5484d`, `--radius 6px`), compact `168px` sidebar, `46px` top bar, `32px` amber safety annunciator, `13px/500` panel titles, `11px` tables, `10px/600` status pills, white-on-solid status cells with contrast-safe darkened fills, and central chart theme tokens. Inter/JetBrains Mono stacks fall back to system fonts; no external font dependency was added.
+- **Responsive/accessibility fixes:** removed rules that hid the clock strip, `Last Data Received`, safety gates, and `READ-ONLY · NO AUTH (LAB)`; top bar wraps at `1360px`; safety bar wraps and keeps `BEST = ZERO`, `VRS_GEOMETRY_ONLY`, `SYNTHETICALLY_VALIDATED`, `NOT_ASSESSED`, `OPERATIONAL APPROVAL: FORBIDDEN` visible. No horizontal overflow at `1440/1280/1024/390`.
+- **Safety preserved:** `OPERATIONAL_APPROVAL = FORBIDDEN`, Phase 6 `BEST = ZERO`, Phase 7 `VRS_GEOMETRY_ONLY`, Phase 11 `SYNTHETICALLY_VALIDATED`, Redis `UNKNOWN/NOT MONITORED`, Station Monitoring `UNAVAILABLE/NO LIVE DAEMON`, live CORS `BLOCKED_EXTERNAL_ACCESS`, hardware `BLOCKED_HARDWARE_ACCESS`. No fabricated coordinates, coverage, observations, counts, charts, or events; no backend/scientific/raw-data changes.
+- **Verification:** Vitest `7 files / 38 tests` PASS; ESLint exit `0`; `tsc --noEmit` exit `0`; Next.js production build PASS (`11/11` static pages); headless Chromium QA at four viewports PASS (zero page errors, zero horizontal overflow, no truncated nav labels/page titles, all clock/auth/safety fields visible); E2E-14 SSR text invariants preserved; `git diff --check` PASS.
+- **Docs:** `docs/phase13/phase13_dashboard_handover.md` and `docs/phase13/phase13_dashboard_implementation.md` updated with design tokens, routes, safety controls, verification evidence, file inventory, and known limitations.
+- **Customer-portal note:** the pre-existing untracked `apps/web/lib/portal/*` artefacts noted during Operations work are now used and extended by CP-01; the earlier `SERVICE` activity-kind addition remains in the shared type union.
+
 ## NLGCP-E2E-01: Full Integrated End-to-End System Validation (2026-11-27)
 
 Completed **NLGCP-E2E-01** on `research/nlgcp-14-day-beta-sprint` above `94c6b55`, preserving all immutable raw archives, prior sprint evidence, and operational safety gates untouched (`OPERATIONAL_APPROVED = FORBIDDEN`, operational Phase 6 `BEST = ZERO`, operational Phase 7 `VRS_GEOMETRY_ONLY`, `127.0.0.1` loopback boundary; zero Git pushes performed).
@@ -878,4 +902,4 @@ Phase 7–10 conclusions remain unchanged. Phase 11 NOT STARTED.
 
 ## Last Updated
 
-2026-09-10 (interim scientific expansion closure; full quality gate passed)
+2026-12-01 (CP-01 customer portal frontend foundation; Operations and scientific state unchanged from the 2026-09-10 scientific expansion closure)

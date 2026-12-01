@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { AppChrome } from "../components/shell/AppChrome";
 import "./style.css";
 
 export const metadata: Metadata = {
-  title: "NLGCP Operations Centre (Research Lab)",
-  description: "Read-only control-plane telemetry for NLGCP loopback validation",
+  title: "NLGCP Operations Centre — Mission Control Interface",
+  description:
+    "Read-only GNSS control-plane telemetry and Mission Control interface for NLGCP loopback validation",
 };
 
 export default function RootLayout({
@@ -11,7 +13,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AppChrome>{children}</AppChrome>
+      </body>
     </html>
   );
 }

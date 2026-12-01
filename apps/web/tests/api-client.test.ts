@@ -1,0 +1,236 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  fetchDashboardSnapshot,
+  fetchEndpoint,
+  fetchStationDetail,
+} from "../lib/api/client";
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("Centralised read-only API client", () => {
+  it("sends strictly GET with Accept: application/json and parses valid JSON", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse({ status: "ok", service: "nlgcp-api" }),
+    );
+
+    const res = await fetchEndpoint<{ status: string; service: string }>("/health", {
+      baseUrl: "http://127.0.0.1:8000/",
+      fetchImpl: fetchMock,
+      retries: 0,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.statusCode).toBe(200);
+    expect(res.data).toEqual({ status: "ok", service: "nlgcp-api" });
+    expect(res.latencyMs).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = fetchMock.mock.calls[0];
+    expect(calledUrl).toBe("http://127.0.0.1:8000/health");
+    expect(init?.method).toBe("GET");
+    expect(init?.headers).toEqual({ Accept: "application/json" });
+    expect(init?.cache).toBe("no-store");
+  });
+
+  it("classifies HTTP 404/500 errors explicitly without retrying HTTP errors", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ detail: "Not found" }, 404));
+
+    const res = await fetchStationDetail("NONEXISTENT", {
+      baseUrl: "http://127.0.0.1:8000",
+      fetchImpl: fetchMock,
+      retries: 1,
+    });
+
+    expect(res.ok).toBe(false);
+    expect(res.errorKind).toBe("http_error");
+    expect(res.statusCode).toBe(404);
+    expect(res.data).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries once on transient network error and recovers cleanly", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(jsonResponse({ status: "ok", service: "nlgcp-api" }));
+
+    const res = await fetchEndpoint<{ status: string }>("/health", {
+      baseUrl: "http://127.0.0.1:8000",
+      fetchImpl: fetchMock,
+      retries: 1,
+      retryDelayMs: 5,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("classifies request timeouts explicitly", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    );
+
+    const res = await fetchEndpoint("/health", {
+      baseUrl: "http://127.0.0.1:8000",
+      fetchImpl: fetchMock,
+      timeoutMs: 15,
+      retries: 0,
+    });
+
+    expect(res.ok).toBe(false);
+    expect(res.errorKind).toBe("timeout");
+    expect(res.errorMessage).toContain("timed out");
+  });
+
+  it("honours external AbortSignal cancellation immediately", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi.fn<typeof fetch>();
+
+    const res = await fetchEndpoint("/health", {
+      baseUrl: "http://127.0.0.1:8000",
+      signal: controller.signal,
+      fetchImpl: fetchMock,
+    });
+
+    expect(res.ok).toBe(false);
+    expect(res.errorKind).toBe("aborted");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("aggregates all 11 dashboard endpoints and preserves separate API sync vs stream data timestamps", async () => {
+    const streamUtc = "2026-11-29T18:55:12.000Z";
+    const routes: Record<string, unknown> = {
+      "/health": { status: "ok", service: "nlgcp-api" },
+      "/api/v1/health/summary": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        service: "nlgcp-api",
+        process_health: "OK",
+        control_plane_separated_from_correction_plane: true,
+        caster_status: "RUNNING",
+        database_status: "AVAILABLE_LOOPBACK",
+        nats_status: "AVAILABLE_LOOPBACK",
+        ingestor_status: "HEALTHY_LOOPBACK",
+        event_bus_stats: null,
+        scientific_validity: "NOT_ASSESSED",
+        operational_approved: false,
+      },
+      "/api/v1/stations": {
+        count: 1,
+        live_cors_ingestion_status: "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
+        stations: [],
+      },
+      "/api/v1/correction/engine/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        decision_policy_version: "v1.0",
+        phase6_operational_spatial_default: "ZERO",
+        phase7_operational_vrs_mode: "VRS_GEOMETRY_ONLY",
+        operational_vrs_permitted: false,
+        operational_approved: false,
+        operational_classification_policy: "FORBIDDEN",
+        active_blockers: ["VRS_OPERATIONAL_NOT_APPROVED"],
+      },
+      "/api/v1/correction/rtcm/stats": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        operational_approved: false,
+        counters: { requests_total: 3, frames_encoded_total: 3, admission_blocked_total: 0 },
+        message_families: [],
+      },
+      "/api/v1/caster/status": {
+        attached: true,
+        caster_status: "RUNNING",
+        network_boundary: "127.0.0.1_LOOPBACK_ONLY",
+        operational_approved: false,
+        last_stream_activity_utc: streamUtc,
+      },
+      "/api/v1/caster/mountpoints": { attached: true, mountpoints: [] },
+      "/api/v1/caster/clients": { active_count: 0, sessions: [] },
+      "/api/v1/diagnostics": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        control_plane_health: "HEALTHY",
+        caster_health: { SERVICE_HEALTH: "HEALTHY" },
+        security_findings_summary: { open: 13, total: 14 },
+      },
+      "/api/v1/diagnostics/errors?limit=50": { count: 0, limit: 50, events: [] },
+      "/api/v1/readiness/scientific": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        operational_approved: false,
+        operational_classification: "FORBIDDEN",
+        gates: { phase6_operational_spatial_model: "ZERO" },
+        security_findings: { open: 13, total: 14 },
+        notice: "Read-only",
+      },
+    };
+
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      const path = url.replace("http://127.0.0.1:8000", "");
+      if (path in routes) {
+        return jsonResponse(routes[path]);
+      }
+      return jsonResponse({ detail: "not found" }, 404);
+    });
+
+    const snap = await fetchDashboardSnapshot({
+      baseUrl: "http://127.0.0.1:8000",
+      fetchImpl: fetchMock,
+      retries: 0,
+    });
+
+    expect(snap.endpointSuccessCount).toBe(11);
+    expect(snap.endpointTotalCount).toBe(11);
+    expect(snap.lastSuccessfulApiUpdateUtc).not.toBeNull();
+    expect(snap.lastDataReceivedUtc).toBe(streamUtc);
+    expect(snap.medianApiLatencyMs).not.toBeNull();
+  });
+
+  it("invokes default globalThis.fetch with globalThis receiver (never Illegal invocation in browsers)", async () => {
+    const originalFetch = globalThis.fetch;
+    const strictFetch = function (this: unknown) {
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return Promise.resolve(jsonResponse({ status: "ok", service: "nlgcp-api" }));
+    } as typeof fetch;
+
+    globalThis.fetch = strictFetch;
+    try {
+      const res = await fetchEndpoint<{ status: string }>("/health", {
+        baseUrl: "http://127.0.0.1:8000",
+        retries: 0,
+      });
+      expect(res.ok).toBe(true);
+      expect(res.data?.status).toBe("ok");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("preserves prior lastSuccessfulApiUpdateUtc on outage without fabricating data", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Connection refused"));
+    const prevSuccess = "2026-11-29T18:50:00.000Z";
+
+    const snap = await fetchDashboardSnapshot({
+      baseUrl: "http://127.0.0.1:8000",
+      fetchImpl: fetchMock,
+      retries: 0,
+      previousLastSuccessfulApiUpdateUtc: prevSuccess,
+    });
+
+    expect(snap.endpointSuccessCount).toBe(0);
+    expect(snap.lastSuccessfulApiUpdateUtc).toBe(prevSuccess);
+    expect(snap.health.data).toBeNull();
+    expect(snap.health.errorKind).toBe("network_error");
+  });
+});
