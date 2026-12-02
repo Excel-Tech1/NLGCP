@@ -24,8 +24,50 @@ from nlgcp_rtcm_generation.registry import MessageFamilyRegistry
 
 from nlgcp_api.config import settings
 
+_HISTORICAL_REPLAY_CLASSIFICATION = "HISTORICAL_REPLAY"
+_HISTORICAL_REPLAY_SAFETY_NOTICE = "HISTORICAL DATA REPLAY — NOT LIVE CORS"
+_FALLBACK_HISTORICAL_DATASETS: tuple[dict[str, Any], ...] = (
+    {
+        "dataset_id": "2011-12-05_igs08_fixed_vrs",
+        "label": "2011-12-05 (IGS08) — OSGF Quad4 Fixed-VRS 24h RTCM Stream",
+        "historical_date": "2011-12-05",
+        "reference_frame": "IGS08",
+        "source_file_name": "e2e01_dec2011_fixed_vrs_generated.rtcm3",
+        "expected_sha256": "4184a7f2ea1f19c424da706ad36dbdb890e7445dc8275dea314683c99f2fc3c4",
+        "mountpoint": "NLGCP_VRS_EXP",
+        "target_station": "OSGF",
+        "reference_stations": ["ABUZ", "BKFP", "CGGT", "UNEC"],
+        "anchor_station": "CGGT",
+        "archive_dataset_id": "NLGCP-DATA-2011-001",
+        "scientific_notice": (
+            "Pre-generated authentic 2011-12-05 IGS08 research RTCM stream "
+            "(2,641 frames). Research replay only; not live CORS."
+        ),
+        "synthetic_data": False,
+    },
+    {
+        "dataset_id": "2024-01-26_igs20_exp_vrs",
+        "label": "2024-01-26 (IGS20) — PHRI00NGA Experimental VRS RTCM Stream",
+        "historical_date": "2024-01-26",
+        "reference_frame": "IGS20",
+        "source_file_name": "vrs_2024_01_26_phri_exp.rtcm3",
+        "expected_sha256": "d9eb20c31b3e740c5d5abd77e7c500cdb0050b709d23232ec556ed78b90cfba1",
+        "mountpoint": "NLGCP_VRS_EXP",
+        "target_station": "PHRI00NGA",
+        "reference_stations": ["ABFC00NGA", "EKAK00NGA", "MGBO00NGA"],
+        "anchor_station": "EKAK00NGA",
+        "archive_dataset_id": "NLGCP-DATA-2026-001",
+        "scientific_notice": (
+            "Pre-generated authentic 2024-01-26 IGS20 research RTCM stream "
+            "(31 frames). Research replay only; not live CORS."
+        ),
+        "synthetic_data": False,
+    },
+)
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _B04_CATALOGUE_CSV = _REPO_ROOT / "docs/research/b04_station_coordinate_catalogue.csv"
+_IGS20_2024_CATALOGUE_CSV = _REPO_ROOT / "docs/research/igs20_2024_station_coordinate_catalogue.csv"
 _ARCHIVE_SECURITY_JSON = _REPO_ROOT / "research/archive/validation/security_findings_register.json"
 
 
@@ -39,6 +81,7 @@ class ControlPlaneState:
 
     attached_caster: Any | None = None
     event_bus: Any | None = None
+    replay_orchestrator: Any | None = None
     database_status: str = "UNKNOWN"
     nats_status: str = "UNKNOWN"
     ingestor_status: str = "UNKNOWN"
@@ -56,38 +99,39 @@ v1_router = APIRouter(prefix="/api/v1", tags=["v1-control-plane"])
 
 
 def _load_verified_station_catalogue() -> list[dict[str, Any]]:
-    """Load station coordinate provenance honestly from B-04 catalogue CSV (read-only)."""
-    if not _B04_CATALOGUE_CSV.is_file():
-        return []
+    """Load station coordinate provenance honestly from verified 2011 B-04 & 2024 IGS20 CSVs."""
     stations_by_id: dict[str, dict[str, Any]] = {}
-    with _B04_CATALOGUE_CSV.open(encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
-            sid = (row.get("station_id") or "").strip().upper()
-            if not sid:
-                continue
-            entry = stations_by_id.setdefault(
-                sid,
-                {
-                    "station_id": sid,
-                    "live_stream_connected": False,
-                    "scientific_validity": "HISTORICAL_ARCHIVE_COORDINATE_PROVENANCE_ONLY",
-                    "epochs": [],
-                },
-            )
-            entry["epochs"].append(
-                {
-                    "epoch_window": row.get("window"),
-                    "reference_frame": row.get("native_frame"),
-                    "coordinate_epoch": row.get("epoch_year"),
-                    "verification_status": row.get("classification"),
-                    "truth_ready": str(row.get("truth_ready", "")).lower() == "true",
-                    "ecef_x_m": row.get("x_m"),
-                    "ecef_y_m": row.get("y_m"),
-                    "ecef_z_m": row.get("z_m"),
-                    "antenna_type": row.get("antenna_type"),
-                    "receiver_type": row.get("receiver_type"),
-                }
-            )
+    for catalogue_path in (_B04_CATALOGUE_CSV, _IGS20_2024_CATALOGUE_CSV):
+        if not catalogue_path.is_file():
+            continue
+        with catalogue_path.open(encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                sid = (row.get("station_id") or "").strip().upper()
+                if not sid:
+                    continue
+                entry = stations_by_id.setdefault(
+                    sid,
+                    {
+                        "station_id": sid,
+                        "live_stream_connected": False,
+                        "scientific_validity": "HISTORICAL_ARCHIVE_COORDINATE_PROVENANCE_ONLY",
+                        "epochs": [],
+                    },
+                )
+                entry["epochs"].append(
+                    {
+                        "epoch_window": row.get("window"),
+                        "reference_frame": row.get("native_frame"),
+                        "coordinate_epoch": row.get("coordinate_epoch") or row.get("epoch_year"),
+                        "verification_status": row.get("classification"),
+                        "truth_ready": str(row.get("truth_ready", "")).lower() == "true",
+                        "ecef_x_m": row.get("x_m"),
+                        "ecef_y_m": row.get("y_m"),
+                        "ecef_z_m": row.get("z_m"),
+                        "antenna_type": row.get("antenna_type"),
+                        "receiver_type": row.get("receiver_type"),
+                    }
+                )
     return [stations_by_id[k] for k in sorted(stations_by_id)]
 
 
@@ -304,4 +348,75 @@ def scientific_readiness() -> dict[str, Any]:
             "Control-plane availability does NOT imply scientific positioning validity "
             "or operational RTK/NRTK service approval."
         ),
+    }
+
+
+@v1_router.get("/replay/status")
+def replay_status() -> dict[str, Any]:
+    """11. Read-only historical RTCM replay orchestrator status (never live CORS)."""
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is not None:
+        return dict(orchestrator.status_snapshot())
+
+    caster = control_plane_state.attached_caster
+    if caster is not None:
+        raw_snap = caster.status_snapshot()
+        caster_snap = {
+            "attached": True,
+            "caster_status": raw_snap.get("caster_status", "STOPPED"),
+            "active_clients": raw_snap.get("active_clients", 0),
+            "rtcm_frames_received": raw_snap.get("rtcm_frames_received", 0),
+            "rtcm_frames_transmitted": raw_snap.get("rtcm_frames_transmitted", 0),
+            "crc_failures": raw_snap.get("crc_failures", 0),
+            "network_boundary": "127.0.0.1_LOOPBACK_ONLY",
+        }
+    else:
+        caster_snap = {
+            "attached": False,
+            "caster_status": "NOT_ATTACHED",
+            "active_clients": 0,
+            "rtcm_frames_received": 0,
+            "rtcm_frames_transmitted": 0,
+            "crc_failures": 0,
+            "network_boundary": "127.0.0.1_LOOPBACK_ONLY",
+        }
+
+    bus = control_plane_state.event_bus
+    bus_published = int(bus.stats().get("published_total", 0)) if bus is not None else 0
+
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "attached": False,
+        "session_id": None,
+        "replay_state": "IDLE",
+        "source_classification": _HISTORICAL_REPLAY_CLASSIFICATION,
+        "safety_notice": _HISTORICAL_REPLAY_SAFETY_NOTICE,
+        "live_cors": False,
+        "operational_approved": False,
+        "selected_dataset": None,
+        "available_datasets": [dict(d) for d in _FALLBACK_HISTORICAL_DATASETS],
+        "started_at_utc": None,
+        "completed_or_stopped_at_utc": None,
+        "last_frame_published_utc": None,
+        "first_historical_timestamp_utc": None,
+        "last_historical_timestamp_utc": None,
+        "current_historical_timestamp_utc": None,
+        "replay_speed": 1.0,
+        "loop_enabled": False,
+        "progress": {
+            "frames_replayed": 0,
+            "total_frames": 0,
+            "progress_pct": 0.0,
+            "bytes_replayed": 0,
+        },
+        "stations": [],
+        "message_type_counts": {},
+        "caster": caster_snap,
+        "event_bus": {
+            "attached": bus is not None,
+            "events_published": bus_published,
+        },
+        "caster_frames_published": 0,
+        "errors": [],
+        "warnings": [],
     }
