@@ -181,9 +181,13 @@ class MountpointBroker:
         source_id: str = "raw-source",
         retain_in_backlog: bool = True,
     ) -> ValidatedRtcmFrame:
+        definition = self._require_mountpoint(mountpoint)
         try:
             validated = validate_rtcm_bytes(
-                raw_bytes, classification=classification, source_id=source_id
+                raw_bytes,
+                classification=classification,
+                source_id=source_id,
+                allow_research_validation=definition.experimental_vrs_only,
             )
         except FrameValidationError as exc:
             if "CRC-24Q" in str(exc):
@@ -192,7 +196,7 @@ class MountpointBroker:
                 self._diagnostics.record_rejected_frame()
             raise PublicationError(str(exc)) from exc
         return self.publish_validated(
-            mountpoint, validated, retain_in_backlog=retain_in_backlog
+            definition.name, validated, retain_in_backlog=retain_in_backlog
         )
 
     def publish_phase11_result(

@@ -140,4 +140,5 @@ files = [
   "scripts/run_b09_cors_assessment.py",
   "scripts/run_fixed_vrs_validation.py",
   "scripts/run_e2e_system_validation.py",
+  "scripts/run_phase14_historical_replay.py",
 ]

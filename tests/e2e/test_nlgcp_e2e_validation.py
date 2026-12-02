@@ -73,6 +73,7 @@ def anyio_backend() -> str:
 def _reset_control_plane_state() -> Iterator[None]:
     prev_caster = control_plane_state.attached_caster
     prev_bus = control_plane_state.event_bus
+    prev_replay = control_plane_state.replay_orchestrator
     prev_db = control_plane_state.database_status
     prev_nats = control_plane_state.nats_status
     prev_ing = control_plane_state.ingestor_status
@@ -82,6 +83,7 @@ def _reset_control_plane_state() -> Iterator[None]:
     finally:
         control_plane_state.attached_caster = prev_caster
         control_plane_state.event_bus = prev_bus
+        control_plane_state.replay_orchestrator = prev_replay
         control_plane_state.database_status = prev_db
         control_plane_state.nats_status = prev_nats
         control_plane_state.ingestor_status = prev_ing
