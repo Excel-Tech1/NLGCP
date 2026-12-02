@@ -78,6 +78,7 @@ export function AdministrationView() {
       polled(API_ENDPOINTS.diagnosticsErrors(50), "Bounded redacted fault ring buffer", snapshot.errors.ok, snapshot.errors.statusCode),
       polled(API_ENDPOINTS.scientificReadiness, "Scientific readiness gates & policy notice", snapshot.readiness.ok, snapshot.readiness.statusCode),
       polled(API_ENDPOINTS.replayStatus, "Historical RTCM replay orchestrator status", snapshot.replay.ok, snapshot.replay.statusCode),
+      polled(API_ENDPOINTS.processingStatus, "GNSS raw processing & RTCM generation status", snapshot.processing.ok, snapshot.processing.statusCode),
     ];
   }, [snapshot]);
 

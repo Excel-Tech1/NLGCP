@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { classifySubsystemStatus } from "../../lib/api/status";
 import { formatUtcTimeShort, formatValue } from "../../lib/format";
+import { GnssProcessingPanel } from "../overview/GnssProcessingPanel";
 import { useTelemetry } from "../shell/TelemetryProvider";
 import { AlertNotice } from "../ui/AlertNotice";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
@@ -482,6 +483,12 @@ export function CorrectionsView() {
           />
         </Panel>
       </div>
+
+      <GnssProcessingPanel
+        processing={snapshot.processing.data}
+        loading={isInitialLoading}
+        errorMessage={snapshot.processing.errorMessage}
+      />
     </>
   );
 }

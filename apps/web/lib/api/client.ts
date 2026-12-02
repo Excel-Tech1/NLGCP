@@ -26,6 +26,7 @@ import type {
   EndpointResult,
   HealthSummaryResponse,
   LivenessResponse,
+  ProcessingStatusResponse,
   ReplayStatusResponse,
   RtcmStatsResponse,
   ScientificReadinessResponse,
@@ -99,6 +100,7 @@ export function createInitialSnapshot(baseUrl = getApiBaseUrl()): TelemetrySnaps
     errors: createEmptyResult<DiagnosticsErrorsResponse>(API_ENDPOINTS.diagnosticsErrors(50)),
     readiness: createEmptyResult<ScientificReadinessResponse>(API_ENDPOINTS.scientificReadiness),
     replay: createEmptyResult<ReplayStatusResponse>(API_ENDPOINTS.replayStatus),
+    processing: createEmptyResult<ProcessingStatusResponse>(API_ENDPOINTS.processingStatus),
     lastAttemptUtc: null,
     lastSuccessfulApiUpdateUtc: null,
     lastDataReceivedUtc: null,
@@ -283,6 +285,7 @@ function deriveLastDataReceivedUtc(
   caster: CasterStatusResponse | null,
   errors: DiagnosticsErrorsResponse | null,
   replay: ReplayStatusResponse | null,
+  processing: ProcessingStatusResponse | null,
 ): string | null {
   const candidates: string[] = [];
   if (caster?.last_stream_activity_utc) {
@@ -290,6 +293,9 @@ function deriveLastDataReceivedUtc(
   }
   if (replay?.last_frame_published_utc) {
     candidates.push(replay.last_frame_published_utc);
+  }
+  if (processing?.latest_run?.completed_at_utc) {
+    candidates.push(processing.latest_run.completed_at_utc);
   }
   if (errors && errors.events.length > 0) {
     const latestFault = errors.events[errors.events.length - 1]?.timestamp_utc;
@@ -339,6 +345,7 @@ export async function fetchDashboardSnapshot(
     errors,
     readiness,
     replay,
+    processing,
   ] = await Promise.all([
     fetchEndpoint<LivenessResponse>(API_ENDPOINTS.liveness, { ...options, baseUrl }),
     fetchEndpoint<HealthSummaryResponse>(API_ENDPOINTS.healthSummary, { ...options, baseUrl }),
@@ -364,6 +371,10 @@ export async function fetchDashboardSnapshot(
       baseUrl,
     }),
     fetchEndpoint<ReplayStatusResponse>(API_ENDPOINTS.replayStatus, { ...options, baseUrl }),
+    fetchEndpoint<ProcessingStatusResponse>(API_ENDPOINTS.processingStatus, {
+      ...options,
+      baseUrl,
+    }),
   ]);
 
   const allResults: Array<EndpointResult<unknown>> = [
@@ -379,6 +390,7 @@ export async function fetchDashboardSnapshot(
     errors,
     readiness,
     replay,
+    processing,
   ];
 
   const attemptUtc = nowIso();
@@ -404,12 +416,14 @@ export async function fetchDashboardSnapshot(
     errors,
     readiness,
     replay,
+    processing,
     lastAttemptUtc: attemptUtc,
     lastSuccessfulApiUpdateUtc,
     lastDataReceivedUtc: deriveLastDataReceivedUtc(
       casterStatus.data,
       errors.data,
       replay.data,
+      processing.data,
     ),
     endpointSuccessCount: successCount,
     endpointTotalCount: allResults.length,

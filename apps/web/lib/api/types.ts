@@ -273,6 +273,133 @@ export interface ReplayStatusResponse {
   warnings: ReplayLogEntry[];
 }
 
+export type ProcessingState =
+  | "IDLE"
+  | "VALIDATING_DATASET"
+  | "QUEUED"
+  | "RUNNING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CORRECTION_GENERATION_COMPLETED"
+  | "CORRECTION_GENERATION_FAILED";
+
+export interface ProcessingDatasetSummary {
+  dataset_id: string;
+  label: string;
+  observation_date: string;
+  year: number;
+  doy: number;
+  reference_frame: string;
+  coordinate_epoch: string;
+  archive_dataset_id: string;
+  nav_file_name: string;
+  nav_rinex_version: string;
+  constellations_supported: string[];
+  frequencies_supported: string[];
+  default_reference_station: string;
+  default_secondary_station: string;
+  scientific_notice: string;
+  synthetic_data: boolean;
+}
+
+export interface ProcessingGeneratedCorrectionSummary {
+  stream_id: string;
+  mode: string;
+  data_classification: string;
+  output_classification: string;
+  operational_approved: boolean;
+  rtcm_file_name: string;
+  stream_sha256: string;
+  stream_bytes_len: number;
+  frame_count: number;
+  message_families: string[];
+  message_type_counts: Record<string, number>;
+  first_historical_epoch_utc: string;
+  last_historical_epoch_utc: string;
+  caster_frames_published: number;
+  validation: {
+    passed: boolean;
+    total_frames: number;
+    spec_decoder?: {
+      passed: boolean;
+      arp_ecef_error_m: number | null;
+      reference_station_indicator_match: boolean;
+    };
+    rtklib_convbin?: {
+      executed: boolean;
+      passed: boolean;
+      decoded_epochs?: number;
+    };
+  };
+}
+
+export interface ProcessingRunSummary {
+  run_id: string;
+  status: ProcessingState | string;
+  dataset_id: string;
+  observation_date: string;
+  reference_frame: string;
+  processing_mode: string;
+  reference_station_id: string | null;
+  secondary_station_id: string | null;
+  started_at_utc: string;
+  completed_at_utc: string;
+  duration_s: number;
+  config_sha256: string;
+  stage_statuses: Record<string, string>;
+  qc_summary: Record<
+    string,
+    {
+      classification: string;
+      epochs_observed: number;
+      availability_percent: number;
+    }
+  >;
+  rtklib_baseline: {
+    executed: boolean;
+    engine_tag: string;
+    return_code: number;
+    epochs_solved: number;
+    fix_epochs: number;
+    float_epochs: number;
+    single_epochs: number;
+  } | null;
+  generated_corrections: ProcessingGeneratedCorrectionSummary | null;
+  warnings: string[];
+  errors: string[];
+}
+
+export interface ProcessingStatusResponse {
+  timestamp_utc: string;
+  attached: boolean;
+  processing_state: ProcessingState | string;
+  active_run_id: string | null;
+  pipeline_classification: string;
+  correction_classification: string;
+  safety_notice: string;
+  live_cors: boolean;
+  operational_approved: boolean;
+  engine: {
+    pipeline_version: string;
+    rtklib_tag: string;
+    rtklib_commit: string;
+  };
+  available_datasets: ProcessingDatasetSummary[];
+  latest_run: ProcessingRunSummary | null;
+  recent_runs: ProcessingRunSummary[];
+  total_runs_recorded: number;
+  event_bus: {
+    attached: boolean;
+    events_emitted: number;
+  };
+  caster: {
+    attached: boolean;
+    frames_published: number;
+  };
+  warnings: ReplayLogEntry[];
+  errors: ReplayLogEntry[];
+}
+
 export type EndpointErrorKind =
   | "http_error"
   | "timeout"
@@ -305,6 +432,7 @@ export interface TelemetrySnapshot {
   errors: EndpointResult<DiagnosticsErrorsResponse>;
   readiness: EndpointResult<ScientificReadinessResponse>;
   replay: EndpointResult<ReplayStatusResponse>;
+  processing: EndpointResult<ProcessingStatusResponse>;
   lastAttemptUtc: string | null;
   lastSuccessfulApiUpdateUtc: string | null;
   lastDataReceivedUtc: string | null;

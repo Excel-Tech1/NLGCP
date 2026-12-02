@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { GnssNetworkMap } from "../components/map/GnssNetworkMap";
 import { CorrectionSummaryPanel } from "../components/overview/CorrectionSummaryPanel";
+import { GnssProcessingPanel } from "../components/overview/GnssProcessingPanel";
 import { HistoricalReplayPanel } from "../components/overview/HistoricalReplayPanel";
 import { NtripActivityPanel } from "../components/overview/NtripActivityPanel";
 import { RecentEventsPanel } from "../components/overview/RecentEventsPanel";
@@ -212,11 +213,16 @@ export default function OpsDashboard() {
         </div>
       </section>
 
-      {/* ZONE 3: Historical Replay Telemetry & Supporting SCADA Monitoring Panels */}
+      {/* ZONE 3: Historical Replay & GNSS Processing Telemetry */}
       <HistoricalReplayPanel
         replay={snapshot.replay.data}
         loading={isInitialLoading}
         errorMessage={snapshot.replay.errorMessage}
+      />
+      <GnssProcessingPanel
+        processing={snapshot.processing.data}
+        loading={isInitialLoading}
+        errorMessage={snapshot.processing.errorMessage}
       />
 
       <SubsystemHealthMatrix snapshot={snapshot} />

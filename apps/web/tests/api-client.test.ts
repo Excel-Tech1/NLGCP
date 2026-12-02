@@ -207,6 +207,30 @@ describe("Centralised read-only API client", () => {
         errors: [],
         warnings: [],
       },
+      "/api/v1/processing/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        attached: false,
+        processing_state: "IDLE",
+        active_run_id: null,
+        pipeline_classification: "GNSS_PROCESSING",
+        correction_classification: "GENERATED_CORRECTIONS",
+        safety_notice: "HISTORICAL GNSS PROCESSING — RESEARCH VALIDATION ONLY (NOT LIVE CORS)",
+        live_cors: false,
+        operational_approved: false,
+        engine: {
+          pipeline_version: "phase14c-gnss-processing-v1.0",
+          rtklib_tag: "v2.4.2-p13",
+          rtklib_commit: "71db0ffa0d9735697c6adfd06fdf766d0e5ce807",
+        },
+        available_datasets: [],
+        latest_run: null,
+        recent_runs: [],
+        total_runs_recorded: 0,
+        event_bus: { attached: false, events_emitted: 0 },
+        caster: { attached: false, frames_published: 0 },
+        warnings: [],
+        errors: [],
+      },
     };
 
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
@@ -224,8 +248,8 @@ describe("Centralised read-only API client", () => {
       retries: 0,
     });
 
-    expect(snap.endpointSuccessCount).toBe(12);
-    expect(snap.endpointTotalCount).toBe(12);
+    expect(snap.endpointSuccessCount).toBe(13);
+    expect(snap.endpointTotalCount).toBe(13);
     expect(snap.lastSuccessfulApiUpdateUtc).not.toBeNull();
     expect(snap.lastDataReceivedUtc).toBe(streamUtc);
     expect(snap.medianApiLatencyMs).not.toBeNull();

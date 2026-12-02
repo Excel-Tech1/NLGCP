@@ -65,6 +65,7 @@ export function DiagnosticsView() {
       { key: "errors", endpoint: snapshot.errors.endpoint, result: snapshot.errors },
       { key: "readiness", endpoint: snapshot.readiness.endpoint, result: snapshot.readiness },
       { key: "replay", endpoint: snapshot.replay.endpoint, result: snapshot.replay },
+      { key: "processing", endpoint: snapshot.processing.endpoint, result: snapshot.processing },
     ],
     [snapshot],
   );
