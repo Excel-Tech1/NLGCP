@@ -77,6 +77,7 @@ export function AdministrationView() {
       polled(API_ENDPOINTS.diagnostics, "5-dimension health & security register", snapshot.diagnostics.ok, snapshot.diagnostics.statusCode),
       polled(API_ENDPOINTS.diagnosticsErrors(50), "Bounded redacted fault ring buffer", snapshot.errors.ok, snapshot.errors.statusCode),
       polled(API_ENDPOINTS.scientificReadiness, "Scientific readiness gates & policy notice", snapshot.readiness.ok, snapshot.readiness.statusCode),
+      polled(API_ENDPOINTS.replayStatus, "Historical RTCM replay orchestrator status", snapshot.replay.ok, snapshot.replay.statusCode),
     ];
   }, [snapshot]);
 

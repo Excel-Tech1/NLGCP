@@ -20,7 +20,7 @@ export const API_RETRY_ATTEMPTS = 1;
 export const API_RETRY_DELAY_MS = 350;
 
 /**
- * Authoritative manifest of the 12 verified read-only FastAPI application endpoints.
+ * Authoritative manifest of the 13 verified read-only FastAPI application endpoints.
  */
 export const API_ENDPOINTS = {
   liveness: "/health",
@@ -37,4 +37,5 @@ export const API_ENDPOINTS = {
   diagnosticsErrors: (limit = 50) =>
     `/api/v1/diagnostics/errors?limit=${Math.max(1, Math.min(200, Math.trunc(limit)))}`,
   scientificReadiness: "/api/v1/readiness/scientific",
+  replayStatus: "/api/v1/replay/status",
 } as const;

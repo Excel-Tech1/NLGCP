@@ -2527,6 +2527,172 @@ ol {
   }
 }
 
+/* ==========================================================================
+   Phase 14B Historical Replay Telemetry Panel (Mission Control 2.0)
+   ========================================================================== */
+
+.mc-panel-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mc-replay-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  border-radius: 3px;
+}
+
+.mc-replay-banner-flag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--warn);
+}
+
+.mc-replay-empty {
+  padding: 8px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.mc-replay-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mc-replay-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+}
+
+.mc-replay-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.mc-replay-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.mc-replay-sub {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  word-break: break-word;
+}
+
+.mc-replay-bar {
+  height: 5px;
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.mc-replay-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.mc-replay-meta-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mc-replay-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+}
+
+.mc-replay-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mc-replay-chip {
+  padding: 1px 6px;
+  font-size: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text);
+}
+
+.mc-replay-alerts {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mc-replay-alerts--err {
+  background: var(--err-soft);
+  border: 1px solid color-mix(in srgb, var(--err) 45%, var(--border));
+}
+
+.mc-replay-alerts--warn {
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+}
+
+.mc-replay-alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--text);
+}
+
+@media (max-width: 1080px) {
+  .mc-replay-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mc-replay-meta-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .mc-replay-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

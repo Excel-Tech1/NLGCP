@@ -17,7 +17,7 @@ import { ProvenanceBadge } from "../ui/ProvenanceBadge";
 import { StatusBadge } from "../ui/StatusBadge";
 
 type VerificationFilter = "ALL" | "FULLY_VERIFIED" | "PARTIAL_OR_UNVERIFIED";
-type FrameFilter = "ALL" | "IGS08" | "IGS05";
+type FrameFilter = "ALL" | "IGS20" | "IGS08" | "IGS05";
 
 interface EnrichedStationRow {
   station: StationRecord;
@@ -398,6 +398,7 @@ export function StationsView() {
             onChange={(ev) => setFrameFilter(ev.target.value as FrameFilter)}
           >
             <option value="ALL">All Frames</option>
+            <option value="IGS20">IGS20</option>
             <option value="IGS08">IGS08</option>
             <option value="IGS05">IGS05</option>
           </select>

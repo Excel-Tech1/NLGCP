@@ -9,12 +9,8 @@ import type {
   CasterClientSession,
   CasterMountpointRecord,
 } from "../../lib/api/types";
-import {
-  formatBytes,
-  formatCount,
-  formatUtcTimeShort,
-  formatValue,
-} from "../../lib/format";
+import { formatBytes, formatCount, formatUtcTimeShort, formatValue } from "../../lib/format";
+import { HistoricalReplayPanel } from "../overview/HistoricalReplayPanel";
 import { useTelemetry } from "../shell/TelemetryProvider";
 import { AlertNotice } from "../ui/AlertNotice";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
@@ -457,6 +453,12 @@ export function NtripManagementView() {
           message="This NTRIP view is strictly read-only. No caster credentials, Basic Auth headers, external NTRIP caster hosts, or mountpoint mutation controls are exposed."
         />
       </Panel>
+
+      <HistoricalReplayPanel
+        replay={snapshot.replay.data}
+        loading={isInitialLoading}
+        errorMessage={snapshot.replay.errorMessage}
+      />
     </>
   );
 }

@@ -188,6 +188,91 @@ export interface ScientificReadinessResponse {
   notice: string;
 }
 
+export type ReplayState =
+  | "IDLE"
+  | "LOADING"
+  | "RUNNING"
+  | "PAUSED"
+  | "STOPPING"
+  | "STOPPED"
+  | "COMPLETED"
+  | "ERROR";
+
+export interface ReplayDatasetSummary {
+  dataset_id: string;
+  label: string;
+  historical_date: string;
+  reference_frame: string;
+  source_file_name: string;
+  expected_sha256: string | null;
+  verified_sha256?: string | null;
+  source_size_bytes?: number;
+  mountpoint: string;
+  target_station: string;
+  reference_stations: string[];
+  anchor_station: string;
+  archive_dataset_id: string;
+  scientific_notice: string;
+  synthetic_data: boolean;
+}
+
+export interface ReplayProgress {
+  frames_replayed: number;
+  total_frames: number;
+  progress_pct: number;
+  bytes_replayed: number;
+}
+
+export interface ReplayLogEntry {
+  timestamp_utc: string;
+  code: string;
+  message: string;
+}
+
+export interface ReplayCasterSummary {
+  attached: boolean;
+  caster_status: string;
+  active_clients: number;
+  rtcm_frames_received: number;
+  rtcm_frames_transmitted: number;
+  crc_failures: number;
+  network_boundary: string;
+}
+
+export interface ReplayEventBusSummary {
+  attached: boolean;
+  events_published: number;
+}
+
+export interface ReplayStatusResponse {
+  timestamp_utc: string;
+  attached: boolean;
+  session_id: string | null;
+  replay_state: ReplayState | string;
+  source_classification: string;
+  safety_notice: string;
+  live_cors: boolean;
+  operational_approved: boolean;
+  selected_dataset: ReplayDatasetSummary | null;
+  available_datasets: ReplayDatasetSummary[];
+  started_at_utc: string | null;
+  completed_or_stopped_at_utc: string | null;
+  last_frame_published_utc: string | null;
+  first_historical_timestamp_utc: string | null;
+  last_historical_timestamp_utc: string | null;
+  current_historical_timestamp_utc: string | null;
+  replay_speed: number;
+  loop_enabled: boolean;
+  progress: ReplayProgress;
+  stations: string[];
+  message_type_counts: Record<string, number>;
+  caster: ReplayCasterSummary;
+  event_bus: ReplayEventBusSummary;
+  caster_frames_published: number;
+  errors: ReplayLogEntry[];
+  warnings: ReplayLogEntry[];
+}
+
 export type EndpointErrorKind =
   | "http_error"
   | "timeout"
@@ -219,6 +304,7 @@ export interface TelemetrySnapshot {
   diagnostics: EndpointResult<DiagnosticsSummaryResponse>;
   errors: EndpointResult<DiagnosticsErrorsResponse>;
   readiness: EndpointResult<ScientificReadinessResponse>;
+  replay: EndpointResult<ReplayStatusResponse>;
   lastAttemptUtc: string | null;
   lastSuccessfulApiUpdateUtc: string | null;
   lastDataReceivedUtc: string | null;

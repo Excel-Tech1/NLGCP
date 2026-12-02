@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { GnssNetworkMap } from "../components/map/GnssNetworkMap";
 import { CorrectionSummaryPanel } from "../components/overview/CorrectionSummaryPanel";
+import { HistoricalReplayPanel } from "../components/overview/HistoricalReplayPanel";
 import { NtripActivityPanel } from "../components/overview/NtripActivityPanel";
 import { RecentEventsPanel } from "../components/overview/RecentEventsPanel";
 import { RtcmTelemetryPanel } from "../components/overview/RtcmTelemetryPanel";
@@ -211,7 +212,13 @@ export default function OpsDashboard() {
         </div>
       </section>
 
-      {/* ZONE 3: Supporting SCADA Monitoring Panels */}
+      {/* ZONE 3: Historical Replay Telemetry & Supporting SCADA Monitoring Panels */}
+      <HistoricalReplayPanel
+        replay={snapshot.replay.data}
+        loading={isInitialLoading}
+        errorMessage={snapshot.replay.errorMessage}
+      />
+
       <SubsystemHealthMatrix snapshot={snapshot} />
 
       <div className="mc-grid-2">

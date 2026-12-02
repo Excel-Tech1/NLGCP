@@ -109,7 +109,7 @@ describe("Centralised read-only API client", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("aggregates all 11 dashboard endpoints and preserves separate API sync vs stream data timestamps", async () => {
+  it("aggregates all 12 dashboard endpoints and preserves separate API sync vs stream data timestamps", async () => {
     const streamUtc = "2026-11-29T18:55:12.000Z";
     const routes: Record<string, unknown> = {
       "/health": { status: "ok", service: "nlgcp-api" },
@@ -171,6 +171,42 @@ describe("Centralised read-only API client", () => {
         security_findings: { open: 13, total: 14 },
         notice: "Read-only",
       },
+      "/api/v1/replay/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        attached: false,
+        session_id: null,
+        replay_state: "IDLE",
+        source_classification: "HISTORICAL_REPLAY",
+        safety_notice: "HISTORICAL DATA REPLAY — NOT LIVE CORS",
+        live_cors: false,
+        operational_approved: false,
+        selected_dataset: null,
+        available_datasets: [],
+        started_at_utc: null,
+        completed_or_stopped_at_utc: null,
+        last_frame_published_utc: null,
+        first_historical_timestamp_utc: null,
+        last_historical_timestamp_utc: null,
+        current_historical_timestamp_utc: null,
+        replay_speed: 1.0,
+        loop_enabled: false,
+        progress: { frames_replayed: 0, total_frames: 0, progress_pct: 0, bytes_replayed: 0 },
+        stations: [],
+        message_type_counts: {},
+        caster: {
+          attached: false,
+          caster_status: "NOT_ATTACHED",
+          active_clients: 0,
+          rtcm_frames_received: 0,
+          rtcm_frames_transmitted: 0,
+          crc_failures: 0,
+          network_boundary: "127.0.0.1_LOOPBACK_ONLY",
+        },
+        event_bus: { attached: false, events_published: 0 },
+        caster_frames_published: 0,
+        errors: [],
+        warnings: [],
+      },
     };
 
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
@@ -188,8 +224,8 @@ describe("Centralised read-only API client", () => {
       retries: 0,
     });
 
-    expect(snap.endpointSuccessCount).toBe(11);
-    expect(snap.endpointTotalCount).toBe(11);
+    expect(snap.endpointSuccessCount).toBe(12);
+    expect(snap.endpointTotalCount).toBe(12);
     expect(snap.lastSuccessfulApiUpdateUtc).not.toBeNull();
     expect(snap.lastDataReceivedUtc).toBe(streamUtc);
     expect(snap.medianApiLatencyMs).not.toBeNull();

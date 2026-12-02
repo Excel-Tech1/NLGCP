@@ -26,6 +26,7 @@ import type {
   EndpointResult,
   HealthSummaryResponse,
   LivenessResponse,
+  ReplayStatusResponse,
   RtcmStatsResponse,
   ScientificReadinessResponse,
   StationRecord,
@@ -97,11 +98,12 @@ export function createInitialSnapshot(baseUrl = getApiBaseUrl()): TelemetrySnaps
     diagnostics: createEmptyResult<DiagnosticsSummaryResponse>(API_ENDPOINTS.diagnostics),
     errors: createEmptyResult<DiagnosticsErrorsResponse>(API_ENDPOINTS.diagnosticsErrors(50)),
     readiness: createEmptyResult<ScientificReadinessResponse>(API_ENDPOINTS.scientificReadiness),
+    replay: createEmptyResult<ReplayStatusResponse>(API_ENDPOINTS.replayStatus),
     lastAttemptUtc: null,
     lastSuccessfulApiUpdateUtc: null,
     lastDataReceivedUtc: null,
     endpointSuccessCount: 0,
-    endpointTotalCount: 11,
+    endpointTotalCount: 12,
     medianApiLatencyMs: null,
   };
 }
@@ -280,10 +282,14 @@ function computeMedian(values: number[]): number | null {
 function deriveLastDataReceivedUtc(
   caster: CasterStatusResponse | null,
   errors: DiagnosticsErrorsResponse | null,
+  replay: ReplayStatusResponse | null,
 ): string | null {
   const candidates: string[] = [];
   if (caster?.last_stream_activity_utc) {
     candidates.push(caster.last_stream_activity_utc);
+  }
+  if (replay?.last_frame_published_utc) {
+    candidates.push(replay.last_frame_published_utc);
   }
   if (errors && errors.events.length > 0) {
     const latestFault = errors.events[errors.events.length - 1]?.timestamp_utc;
@@ -332,6 +338,7 @@ export async function fetchDashboardSnapshot(
     diagnostics,
     errors,
     readiness,
+    replay,
   ] = await Promise.all([
     fetchEndpoint<LivenessResponse>(API_ENDPOINTS.liveness, { ...options, baseUrl }),
     fetchEndpoint<HealthSummaryResponse>(API_ENDPOINTS.healthSummary, { ...options, baseUrl }),
@@ -356,6 +363,7 @@ export async function fetchDashboardSnapshot(
       ...options,
       baseUrl,
     }),
+    fetchEndpoint<ReplayStatusResponse>(API_ENDPOINTS.replayStatus, { ...options, baseUrl }),
   ]);
 
   const allResults: Array<EndpointResult<unknown>> = [
@@ -370,6 +378,7 @@ export async function fetchDashboardSnapshot(
     diagnostics,
     errors,
     readiness,
+    replay,
   ];
 
   const attemptUtc = nowIso();
@@ -394,9 +403,14 @@ export async function fetchDashboardSnapshot(
     diagnostics,
     errors,
     readiness,
+    replay,
     lastAttemptUtc: attemptUtc,
     lastSuccessfulApiUpdateUtc,
-    lastDataReceivedUtc: deriveLastDataReceivedUtc(casterStatus.data, errors.data),
+    lastDataReceivedUtc: deriveLastDataReceivedUtc(
+      casterStatus.data,
+      errors.data,
+      replay.data,
+    ),
     endpointSuccessCount: successCount,
     endpointTotalCount: allResults.length,
     medianApiLatencyMs: computeMedian(latencies),
