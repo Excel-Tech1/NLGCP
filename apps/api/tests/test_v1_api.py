@@ -209,3 +209,50 @@ async def test_phase14b_2024_igs20_stations_and_replay_status_endpoint(tmp_path:
             assert str(tmp_path) not in r_live.text
     finally:
         control_plane_state.replay_orchestrator = prev_orch
+
+
+@pytest.mark.anyio
+async def test_phase14c_processing_status_endpoint_detached_and_attached(
+    tmp_path: Path,
+) -> None:
+    """Verify read-only GET /api/v1/processing/status (detached + attached, POST -> 405)."""
+    import httpx
+    from nlgcp_api.v1_router import control_plane_state
+    from nlgcp_correction_service.events import BoundedEventBus
+    from nlgcp_correction_service.gnss_processing import (
+        GENERATED_CORRECTIONS_CLASSIFICATION,
+        GNSS_PROCESSING_CLASSIFICATION,
+        GnssProcessingManager,
+    )
+
+    prev_mgr = control_plane_state.processing_manager
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            control_plane_state.processing_manager = None
+            r_idle = await client.get("/api/v1/processing/status")
+            assert r_idle.status_code == 200
+            idle = r_idle.json()
+            assert idle["attached"] is False
+            assert idle["processing_state"] == "IDLE"
+            assert idle["pipeline_classification"] == GNSS_PROCESSING_CLASSIFICATION
+            assert idle["correction_classification"] == GENERATED_CORRECTIONS_CLASSIFICATION
+            assert idle["live_cors"] is False
+            assert idle["operational_approved"] is False
+            assert len(idle["available_datasets"]) >= 2
+
+            r_post = await client.post("/api/v1/processing/status")
+            assert r_post.status_code == 405
+
+            bus = BoundedEventBus(max_retained=32)
+            mgr = GnssProcessingManager(data_root=tmp_path, event_bus=bus)
+            control_plane_state.processing_manager = mgr
+            r_att = await client.get("/api/v1/processing/status")
+            assert r_att.status_code == 200
+            att = r_att.json()
+            assert att["attached"] is True
+            assert att["processing_state"] == "IDLE"
+            assert att["event_bus"]["attached"] is True
+            assert str(tmp_path) not in r_att.text
+    finally:
+        control_plane_state.processing_manager = prev_mgr

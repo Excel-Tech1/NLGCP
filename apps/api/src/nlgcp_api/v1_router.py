@@ -26,6 +26,57 @@ from nlgcp_api.config import settings
 
 _HISTORICAL_REPLAY_CLASSIFICATION = "HISTORICAL_REPLAY"
 _HISTORICAL_REPLAY_SAFETY_NOTICE = "HISTORICAL DATA REPLAY — NOT LIVE CORS"
+_GNSS_PROCESSING_CLASSIFICATION = "GNSS_PROCESSING"
+_GENERATED_CORRECTIONS_CLASSIFICATION = "GENERATED_CORRECTIONS"
+_GNSS_PROCESSING_SAFETY_NOTICE = (
+    "HISTORICAL GNSS PROCESSING — RESEARCH VALIDATION ONLY (NOT LIVE CORS)"
+)
+_FALLBACK_RAW_GNSS_DATASETS: tuple[dict[str, Any], ...] = (
+    {
+        "dataset_id": "2011-12-05_igs08_raw_nignet",
+        "label": "2011-12-05 (IGS08, DOY 339) — Nigerian NIGNET Raw RINEX 2.11",
+        "observation_date": "2011-12-05",
+        "year": 2011,
+        "doy": 339,
+        "reference_frame": "IGS08",
+        "coordinate_epoch": "2011.93149",
+        "archive_dataset_id": "NLGCP-DATA-2011-001",
+        "nav_file_name": "brdc3390.11n.Z",
+        "nav_rinex_version": "2.10",
+        "constellations_supported": ["G"],
+        "frequencies_supported": ["L1", "L2"],
+        "default_reference_station": "CGGT",
+        "default_secondary_station": "OSGF",
+        "stations": [],
+        "scientific_notice": (
+            "Authentic 2011-12-05 Nigerian NIGNET RINEX 2.11 archive (B-04 IGS08). "
+            "Research validation only; not live CORS."
+        ),
+        "synthetic_data": False,
+    },
+    {
+        "dataset_id": "2024-01-26_igs20_raw_nignet",
+        "label": "2024-01-26 (IGS20, DOY 026) — Nigerian NIGNET Raw RINEX 2.11 (Hatanaka)",
+        "observation_date": "2024-01-26",
+        "year": 2024,
+        "doy": 26,
+        "reference_frame": "IGS20",
+        "coordinate_epoch": "2024.070",
+        "archive_dataset_id": "NLGCP-DATA-2024-001",
+        "nav_file_name": "BRDC00IGS_R_20240260000_01D_MN.rnx.gz",
+        "nav_rinex_version": "3.04",
+        "constellations_supported": ["G"],
+        "frequencies_supported": ["L1", "L2"],
+        "default_reference_station": "EKAK00NGA",
+        "default_secondary_station": "PHRI00NGA",
+        "stations": [],
+        "scientific_notice": (
+            "Authentic 2024-01-26 Nigerian NIGNET raw Hatanaka RINEX 2.11 archive "
+            "(PRIDE PPP-AR IGS20). Research validation only; operational VRS blocked."
+        ),
+        "synthetic_data": False,
+    },
+)
 _FALLBACK_HISTORICAL_DATASETS: tuple[dict[str, Any], ...] = (
     {
         "dataset_id": "2011-12-05_igs08_fixed_vrs",
@@ -82,6 +133,7 @@ class ControlPlaneState:
     attached_caster: Any | None = None
     event_bus: Any | None = None
     replay_orchestrator: Any | None = None
+    processing_manager: Any | None = None
     database_status: str = "UNKNOWN"
     nats_status: str = "UNKNOWN"
     ingestor_status: str = "UNKNOWN"
@@ -419,4 +471,45 @@ def replay_status() -> dict[str, Any]:
         "caster_frames_published": 0,
         "errors": [],
         "warnings": [],
+    }
+
+
+@v1_router.get("/processing/status")
+def processing_status() -> dict[str, Any]:
+    """12. Read-only Phase 14C GNSS processing & correction-generation status."""
+    manager = control_plane_state.processing_manager
+    if manager is not None:
+        return dict(manager.status_snapshot())
+
+    bus = control_plane_state.event_bus
+    caster = control_plane_state.attached_caster
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "attached": False,
+        "processing_state": "IDLE",
+        "active_run_id": None,
+        "pipeline_classification": _GNSS_PROCESSING_CLASSIFICATION,
+        "correction_classification": _GENERATED_CORRECTIONS_CLASSIFICATION,
+        "safety_notice": _GNSS_PROCESSING_SAFETY_NOTICE,
+        "live_cors": False,
+        "operational_approved": False,
+        "engine": {
+            "pipeline_version": "phase14c-gnss-processing-v1.0",
+            "rtklib_tag": "v2.4.2-p13",
+            "rtklib_commit": "71db0ffa0d9735697c6adfd06fdf766d0e5ce807",
+        },
+        "available_datasets": [dict(d) for d in _FALLBACK_RAW_GNSS_DATASETS],
+        "latest_run": None,
+        "recent_runs": [],
+        "total_runs_recorded": 0,
+        "event_bus": {
+            "attached": bus is not None,
+            "events_emitted": 0,
+        },
+        "caster": {
+            "attached": caster is not None,
+            "frames_published": 0,
+        },
+        "warnings": [],
+        "errors": [],
     }
