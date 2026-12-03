@@ -142,4 +142,5 @@ files = [
   "scripts/run_e2e_system_validation.py",
   "scripts/run_phase14_historical_replay.py",
   "scripts/run_phase14c_gnss_processing.py",
+  "scripts/run_phase14d_rtcm_validation.py",
 ]
