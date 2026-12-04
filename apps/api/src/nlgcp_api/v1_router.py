@@ -134,6 +134,7 @@ class ControlPlaneState:
     event_bus: Any | None = None
     replay_orchestrator: Any | None = None
     processing_manager: Any | None = None
+    phase14e_validation_summary: dict[str, Any] | None = None
     database_status: str = "UNKNOWN"
     nats_status: str = "UNKNOWN"
     ingestor_status: str = "UNKNOWN"
@@ -512,4 +513,127 @@ def processing_status() -> dict[str, Any]:
         },
         "warnings": [],
         "errors": [],
+    }
+
+
+def _sanitize_phase14e_experiment(exp: dict[str, Any]) -> dict[str, Any]:
+    """Project strictly path-free, credential-free Phase 14E validation metrics."""
+    rtcm_gen = exp.get("rtcm_generation") or {}
+    recon = exp.get("independent_reconstruction_audit") or {}
+    mon = exp.get("monitoring") or {}
+    stream = exp.get("streaming_realtime_suite")
+    pos_rows: list[dict[str, Any]] = []
+    for row in exp.get("positioning_matrix") or []:
+        d = row.get("direct_rinex") or {}
+        r = row.get("rtcm_mediated") or {}
+        pos_rows.append(
+            {
+                "constellations": row.get("constellations"),
+                "strategy": row.get("strategy"),
+                "mode": row.get("mode"),
+                "direct_horiz_rms_m": d.get("horizontal_rms_m"),
+                "rtcm_horiz_rms_m": r.get("horizontal_rms_m"),
+                "direct_epoch_availability_pct": d.get("epoch_availability_pct"),
+                "rtcm_epoch_availability_pct": r.get("epoch_availability_pct"),
+                "rtcm_guard_fix_availability_of_expected_pct": (
+                    (r.get("guard_validated_fix_metrics") or {}).get(
+                        "fix_availability_of_expected_pct"
+                    )
+                ),
+            }
+        )
+    stream_summary: dict[str, Any] | None = None
+    if isinstance(stream, dict):
+        s2s = stream.get("str2str_loopback") or {}
+        rcv = stream.get("rtkrcv_loopback") or {}
+        full = stream.get("full_session") or {}
+        stream_summary = {
+            "full_session_acceptance_passed": full.get("acceptance_passed"),
+            "full_session_completeness_pct": (full.get("continuity") or {}).get(
+                "epoch_completeness_pct"
+            ),
+            "full_session_crc_failures": (full.get("continuity") or {}).get("crc_failures"),
+            "str2str_zero_orphans": s2s.get("zero_orphan_processes"),
+            "str2str_reconnected": (s2s.get("interruption_and_reconnection") or {}).get(
+                "reconnected_after_outage"
+            ),
+            "rtkrcv_base_ntrip_connected": rcv.get("base_ntrip_connected"),
+            "rtkrcv_clean_shutdown_zero_orphans": rcv.get("clean_shutdown_zero_orphans"),
+        }
+    return {
+        "experiment_id": exp.get("experiment_id"),
+        "observation_date": exp.get("observation_date"),
+        "reference_frame": exp.get("reference_frame"),
+        "base_station_id": exp.get("base_station_id"),
+        "rover_station_id": exp.get("rover_station_id"),
+        "baseline_km": exp.get("baseline_km"),
+        "constellations_encoded": rtcm_gen.get("constellations_encoded", []),
+        "message_counts": rtcm_gen.get("message_counts", {}),
+        "spec_decoder_passed": (recon.get("clean_room_spec_decoder") or {}).get("passed"),
+        "rover_roti_status": (mon.get("rover_roti") or {}).get("status", "UNAVAILABLE"),
+        "rover_roti_p95_tecu_per_min": (mon.get("rover_roti") or {}).get("p95_tecu_per_min"),
+        "rover_dop_gps_pdop_mean": (
+            ((mon.get("rover_dop") or {}).get("gps_only") or {}).get("pdop") or {}
+        ).get("mean"),
+        "rover_dop_mgnss_pdop_mean": (
+            ((mon.get("rover_dop") or {}).get("gps_plus_galileo") or {}).get("pdop") or {}
+        ).get("mean"),
+        "positioning_summary": pos_rows,
+        "streaming_summary": stream_summary,
+    }
+
+
+@v1_router.get("/validation/phase14e/status")
+def phase14e_validation_status() -> dict[str, Any]:
+    """13. Read-only Phase 14E multi-GNSS & real-time NTRIP validation summary."""
+    raw = control_plane_state.phase14e_validation_summary
+    base_envelope: dict[str, Any] = {
+        "timestamp_utc": _utc_now_iso(),
+        "stream_source_classification": "CONTROLLED_HISTORICAL_REPLAY_NOT_LIVE_CORS",
+        "safety_notice": (
+            "CONTROLLED HISTORICAL MULTI-GNSS REPLAY — RESEARCH VALIDATION ONLY "
+            "(NOT LIVE CORS)"
+        ),
+        "live_cors": False,
+        "operational_approved": False,
+        "operational_classification": "FORBIDDEN",
+        "network_boundary": "127.0.0.1_LOOPBACK_ONLY",
+        "physical_receiver_validation": "BLOCKED_HARDWARE_ACCESS",
+    }
+    if not isinstance(raw, dict):
+        return {
+            **base_envelope,
+            "attached": False,
+            "status": "UNAVAILABLE",
+            "run_id": None,
+            "constellations_active": [],
+            "roti_status": "UNAVAILABLE",
+            "dop_status": "UNAVAILABLE",
+            "experiments": {},
+        }
+    exps_raw = raw.get("experiments") or {}
+    exps_sanitized = {
+        eid: _sanitize_phase14e_experiment(edata)
+        for eid, edata in exps_raw.items()
+        if isinstance(edata, dict)
+    }
+    constellations = sorted(
+        {
+            c
+            for ed in exps_sanitized.values()
+            for c in ed.get("constellations_encoded", [])
+        }
+    )
+    has_roti = any(ed.get("rover_roti_status") == "AVAILABLE" for ed in exps_sanitized.values())
+    has_dop = any(ed.get("rover_dop_gps_pdop_mean") is not None for ed in exps_sanitized.values())
+    return {
+        **base_envelope,
+        "attached": True,
+        "status": "COMPLETED",
+        "run_id": raw.get("run_id"),
+        "completed_utc": raw.get("completed_utc"),
+        "constellations_active": constellations,
+        "roti_status": "AVAILABLE" if has_roti else "UNAVAILABLE",
+        "dop_status": "AVAILABLE" if has_dop else "UNAVAILABLE",
+        "experiments": exps_sanitized,
     }

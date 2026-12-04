@@ -858,6 +858,7 @@ def audit_rover_fix_stream(
     config: FalseFixGuardConfig | None = None,
     baseline_km: float = 0.0,
     ionosphere_corrected: bool = True,
+    expected_epochs: int | None = None,
 ) -> dict[str, Any]:
     """Independently screen solver Q=1 epochs to reject wrong-integer false fixes fail-closed.
 
@@ -1034,14 +1035,17 @@ def audit_rover_fix_stream(
             final_audits.append(a)
 
     n_total = len(epochs)
+    denom = expected_epochs if (expected_epochs is not None and expected_epochs > 0) else n_total
     n_val_fix = len(validated_indices)
     n_rej = raw_q1_count - n_val_fix
     return {
         "total_epochs": n_total,
+        "expected_epochs": denom,
         "raw_q1_epochs": raw_q1_count,
         "validated_fix_epochs": n_val_fix,
         "rejected_q1_epochs": n_rej,
-        "validated_fix_pct": round(100.0 * n_val_fix / n_total, 3) if n_total else 0.0,
+        "validated_fix_pct": round(100.0 * n_val_fix / denom, 3) if denom else 0.0,
+        "validated_fix_pct_of_observed": round(100.0 * n_val_fix / n_total, 3) if n_total else 0.0,
         "rejected_q1_pct_of_raw": (
             round(100.0 * n_rej / raw_q1_count, 2) if raw_q1_count else 0.0
         ),

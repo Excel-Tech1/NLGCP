@@ -144,4 +144,5 @@ files = [
   "scripts/run_phase14c_gnss_processing.py",
   "scripts/run_phase14d_rtcm_validation.py",
   "scripts/run_phase14d_scientific_closure_audit.py",
+  "scripts/run_phase14e_multignss_realtime_validation.py",
 ]

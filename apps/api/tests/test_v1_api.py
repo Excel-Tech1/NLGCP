@@ -256,3 +256,77 @@ async def test_phase14c_processing_status_endpoint_detached_and_attached(
             assert str(tmp_path) not in r_att.text
     finally:
         control_plane_state.processing_manager = prev_mgr
+
+
+@pytest.mark.anyio
+async def test_phase14e_validation_status_endpoint() -> None:
+    """Phase 14E validation endpoint is strictly read-only, path-free, and fail-closed."""
+    from nlgcp_api.v1_router import control_plane_state
+
+    prev_summary = control_plane_state.phase14e_validation_summary
+    control_plane_state.phase14e_validation_summary = None
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            r_unatt = await client.get("/api/v1/validation/phase14e/status")
+            assert r_unatt.status_code == 200
+            body = r_unatt.json()
+            assert body["attached"] is False
+            assert body["status"] == "UNAVAILABLE"
+            assert body["roti_status"] == "UNAVAILABLE"
+            assert body["dop_status"] == "UNAVAILABLE"
+            assert body["live_cors"] is False
+            assert body["operational_approved"] is False
+            assert body["operational_classification"] == "FORBIDDEN"
+            assert body["stream_source_classification"] == (
+                "CONTROLLED_HISTORICAL_REPLAY_NOT_LIVE_CORS"
+            )
+
+            # Strictly read-only: POST must be rejected with 405
+            r_post = await client.post("/api/v1/validation/phase14e/status", json={})
+            assert r_post.status_code == 405
+
+            # Attached sanitized summary must never leak filesystem paths or secrets
+            control_plane_state.phase14e_validation_summary = {
+                "run_id": "phase14e-test-run",
+                "completed_utc": "2026-12-03T12:00:00Z",
+                "secret_token": "DO_NOT_LEAK_SECRET",
+                "local_path": "/home/excellence/nlgcp-data/raw/secret",
+                "experiments": {
+                    "2024_ekak_abfc_gre": {
+                        "experiment_id": "2024_ekak_abfc_gre",
+                        "observation_date": "2024-01-26",
+                        "reference_frame": "IGS20",
+                        "base_station_id": "EKAK00NGA",
+                        "rover_station_id": "ABFC00NGA",
+                        "baseline_km": 487.636,
+                        "rtcm_generation": {
+                            "constellations_encoded": ["G", "R", "E"],
+                            "message_counts": {"1006": 1, "1020": 4, "1074": 30},
+                        },
+                        "independent_reconstruction_audit": {
+                            "clean_room_spec_decoder": {"passed": True}
+                        },
+                        "monitoring": {
+                            "rover_roti": {"status": "AVAILABLE", "p95_tecu_per_min": 0.18},
+                            "rover_dop": {
+                                "gps_only": {"pdop": {"mean": 3.2}},
+                                "gps_plus_galileo": {"pdop": {"mean": 1.7}},
+                            },
+                        },
+                        "positioning_matrix": [],
+                    }
+                },
+            }
+            r_att = await client.get("/api/v1/validation/phase14e/status")
+            assert r_att.status_code == 200
+            att = r_att.json()
+            assert att["attached"] is True
+            assert att["constellations_active"] == ["E", "G", "R"]
+            assert att["roti_status"] == "AVAILABLE"
+            assert att["dop_status"] == "AVAILABLE"
+            assert "DO_NOT_LEAK_SECRET" not in r_att.text
+            assert "/home/excellence" not in r_att.text
+    finally:
+        control_plane_state.phase14e_validation_summary = prev_summary

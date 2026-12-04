@@ -469,6 +469,7 @@ def evaluate_solution_against_truth(
         config=FalseFixGuardConfig(min_ratio=5.0, min_persistence_epochs=5),
         baseline_km=baseline_km,
         ionosphere_corrected=ionosphere_corrected,
+        expected_epochs=expected_epoch_count,
     )
     guard_fix_h: list[float] = []
     guard_fix_v: list[float] = []
@@ -508,6 +509,8 @@ def evaluate_solution_against_truth(
         "three_d": _magnitude_stats(three_d_vals),
         "guard_validated_fix_metrics": {
             "count": len(guard_fix_h),
+            "expected_epochs": expected_epoch_count,
+            "fix_availability_pct": float(guard["validated_fix_pct"]),
             "horiz_rms_m": (
                 round(math.sqrt(fmean(x * x for x in guard_fix_h)), 5) if guard_fix_h else None
             ),
