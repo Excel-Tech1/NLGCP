@@ -1,0 +1,8 @@
+Dataset_ID,Period,Stations_Used,RINEX_Ver,Constellations_Observed,Truth_Tier_Frame,Key_Limitations
+NLGCP-DATA-2011-001/004/005,2011-03-20 & 2011-12-05 (30 s),"9 Mar / 8 Dec (ABUZ, BKFP, CGGT, FUTY, MDGR, OSGF, RUST*, ULAG, UNEC)",2.11 OBS,"GPS, GLONASS (0 Gal, 0 BDS)",B-04 PRIDE PPP-FLOAT (IGS05 2.6-13.1 mm; IGS08 1.4-3.0 mm),No 2011 OSB; RUST Dec L2=0%; GPS P1=0%
+NLGCP-DATA-2011-002,2011-03 & 2011-12 (66/66 primary),Global BRDC (.11n.Z / .11g.Z),2.11 NAV,"GPS, GLONASS",WGS84 Broadcast,132 CDDIS AUTH_REQUIRED; BKG fallback used
+NLGCP-DATA-2024-001/003..008,2024-01-26 DOY 026 (30 s),"4 verified (ABFC, EKAK, MGBO, PHRI) of 8 archived",2.11 (Hatanaka .24D.Z),"GPS, GLONASS, Galileo (0% BeiDou)","Phase 3 PRIDE PPP-AR (IGS20, <0.6 mm formal 1-sigma)",Single verified day (219/220 blocked); 0 interior stns; EKAK L1-only R06/R10/R23
+NLGCP-DATA-2024-002,2024-01-26 (220/220 validated),Global Merged BRDC,3.04 NAV (.rnx.gz),G/R/E/C/J/I/S,WGS84 Broadcast,Decompressed once to prevent parallel RTKLIB race
+NLGCP-DATA-2026-001/002,2024-01-26 & 2011-03-20 (120 s),"VRS_PHRI00NGA, VRS_OSGF",RTCM 3.2,GPS (1005+1074),IGS20 / Provisional,120 s cadence exceeds RTKLIB maxage=30 s
+NLGCP-DATA-2026-003,2026-09-01 (8 frames),SYNTHETIC_STATION,RTCM 3.x,"GPS, GLONASS (SYNTHETIC)",SYNTHETIC_TEST_ONLY,Not valid for scientific results
+NLGCP-DATA-2026-004,NOT AVAILABLE,0 live Nigerian CORS,RTCM 3.x / NTRIP,NOT AVAILABLE,BLOCKED_EXTERNAL_ACCESS,Blocks live CORS & real RTCM replay
