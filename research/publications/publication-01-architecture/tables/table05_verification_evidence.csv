@@ -1,0 +1,8 @@
+Verification_Layer,Tool_or_Suite,Observed_Result,Boundary_Distinction
+Python Static & Type QA,Ruff + strict mypy (307 files),0 lint errors; 0 type errors,Software verification only
+Python Automated Suite,pytest (RTKLIB_SOURCE),"945 passed, 0 failed, 0 skipped (284.88 s)",Includes labelled synthetic & archived tests
+Go Ingestor QA,"gofmt, go vet, go test ./...",30+ tests PASS (incl. SEC-05 timeout test),Local loopback / unit verification
+Frontend QA,"ESLint, tsc, Vitest, next build, Chromium","0 warnings, 66/66 Vitest, 22/22 routes; Ops Chromium PASS",CP-01 browser visual QA not performed
+C/C++ Stub QA,CMake + CTest,1/1 CTest PASS (--health / --version),Phase 1 stub only
+End-to-End Lab Stack,NLGCP-E2E-01 (E2E-01 to E2E-15),15/15 PASS; 3 real defects fixed; 10/10 fault injections,Laboratory loopback benchmark only
+Cryptographic Archive,nlgcp archive verify --verify-nested,"Exit 0 (18/18 datasets, 24/24 artifacts, 311/311 nested)",External vault unmounted during 2026-12-08 audit

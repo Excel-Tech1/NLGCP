@@ -1,0 +1,17 @@
+Subsystem,Classification,Primary_Location,Key_Limitations
+B-00 Research Archive,IMPLEMENTED,"research/research_archive/, research/archive/",Early CLI command provenance partial (15/17)
+Single-Base RTK (Offline),IMPLEMENTED,"research/single_base_rtk/, phase14e_validation.py",No <50 km Nigerian baseline yet
+Hybrid Decision Engine,IMPLEMENTED,"research/hybrid_decision_engine/, decision_bridge.py",Policy v1.0 thresholds provisional
+GNSS QC Engine (v1.0),PARTIALLY IMPLEMENTED,research/gnss_qc/,Provisional thresholds; no multipath/C/N0; no live daemon
+RTCM 3.2 Generation,PARTIALLY IMPLEMENTED,"research/rtcm_generation/, multignss_rtcm.py",1005/06/20/74/84/94 authentic; 1124 declared; no HW decode
+NTRIP Caster & Client,PARTIALLY IMPLEMENTED,services/correction-service/,127.0.0.1 loopback only; no TLS/GGA; uncontainerized
+Go gnss-ingestor,PARTIALLY IMPLEMENTED,services/gnss-ingestor/,Live NATS publishing unwired; external CORS blocked
+PostgreSQL / PostGIS,PARTIALLY IMPLEMENTED,database/alembic/versions/,0 spatial columns yet; API reads CSVs; CHANGE_ME open
+FastAPI Control Plane,PARTIALLY IMPLEMENTED,apps/api/src/nlgcp_api/,15 read-only GET routes; no auth/RBAC (SEC-02)
+Messaging & Cache,PARTIALLY IMPLEMENTED,"services/correction-service/.../events.py, compose.yml",In-process BoundedEventBus; Redis unused/unmonitored
+Frontend (Ops + CP-01),PARTIALLY IMPLEMENTED,apps/web/,SVG map (not MapLibre); CP-01 static local demo only
+Network IAR & Fixed-VRS,EXPERIMENTAL,"research/vrs_generator/.../{network_iar,fixed_vrs}.py",0.5-7.4% full-day FIX at 200-520 km; operational BLOCKED
+Atmospheric Modelling,EXPERIMENTAL,research/atmospheric_spatial_model/,Operational locked to BEST=ZERO; live ZWD feed planned
+C++ nrtk-engine & station-monitor,NOT IMPLEMENTED (STUB),"services/nrtk-engine/, services/station-monitor/",Phase 1 --health stub and README stub only
+FKP & MAC NRTK,CONCEPTUAL,integer_preserving_fixed_vrs_synthesis.md,Zero code or RTCM 1014-1017 / 1034-1035 encoders
+Non-Loopback Security & Field,PLANNED / BLOCKED,security_findings_register.json,SEC-01..13 OPEN; BLOCKED_EXTERNAL_ACCESS; BLOCKED_HARDWARE_ACCESS
