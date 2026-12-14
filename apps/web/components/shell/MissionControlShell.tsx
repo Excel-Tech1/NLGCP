@@ -51,7 +51,7 @@ export function MissionControlShell({ children }: MissionControlShellProps) {
         <aside
           id="mc-sidebar-nav"
           className={`mc-sidebar${mobileMenuOpen ? " mc-sidebar--mobile-open" : ""}`}
-          aria-label="Primary Operations Centre Navigation"
+          aria-label="Primary Mission Control Navigation"
         >
           <div className="mc-sidebar-brand">
             <div className="mc-brand-mark" aria-hidden="true">
@@ -70,7 +70,7 @@ export function MissionControlShell({ children }: MissionControlShellProps) {
             </div>
             <div className="mc-brand-text">
               <span className="mc-brand-code">NLGCP</span>
-              <span className="mc-brand-sub">Operations Centre</span>
+              <span className="mc-brand-sub">Mission Control</span>
             </div>
           </div>
 

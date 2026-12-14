@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { GnssNetworkMap } from "../components/map/GnssNetworkMap";
+import { CapabilityOverviewPanel } from "../components/overview/CapabilityOverviewPanel";
 import { CorrectionSummaryPanel } from "../components/overview/CorrectionSummaryPanel";
+import { PlatformStatusPanel } from "../components/overview/PlatformStatusPanel";
 import { GnssProcessingPanel } from "../components/overview/GnssProcessingPanel";
 import { HistoricalReplayPanel } from "../components/overview/HistoricalReplayPanel";
 import { NtripActivityPanel } from "../components/overview/NtripActivityPanel";
@@ -224,6 +226,9 @@ export default function OpsDashboard() {
         loading={isInitialLoading}
         errorMessage={snapshot.processing.errorMessage}
       />
+
+      <PlatformStatusPanel snapshot={snapshot} />
+      <CapabilityOverviewPanel readiness={readiness} />
 
       <SubsystemHealthMatrix snapshot={snapshot} />
 

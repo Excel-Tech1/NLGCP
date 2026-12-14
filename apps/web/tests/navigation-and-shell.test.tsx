@@ -18,7 +18,7 @@ describe("Mission Control application shell, navigation, and safety gates", () =
     mockedPathname = "/";
   });
 
-  it("renders all 8 Mission Control navigation sections and highlights active Overview on / and /dashboard", () => {
+  it("renders all Mission Control 2.0 workspace navigation sections and highlights active Overview on / and /dashboard", () => {
     const snap = createInitialSnapshot("http://127.0.0.1:8000");
     render(
       <TelemetryProvider autoStart={false} initialSnapshot={snap}>
@@ -96,9 +96,10 @@ describe("Mission Control application shell, navigation, and safety gates", () =
       </TelemetryProvider>,
     );
 
-    const rtcmLink = screen.getByRole("link", { name: /^RTCM Monitor/ });
-    expect(rtcmLink).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("heading", { level: 1, name: "RTCM Monitor" })).toBeInTheDocument();
+    // MC-2.0: legacy /dashboard/rtcm highlights its parent workspace.
+    const correctionsLink = screen.getByRole("link", { name: /^Correction Services/ });
+    expect(correctionsLink).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "Correction Services" })).toBeInTheDocument();
 
     expect(screen.getByText("System Time")).toBeInTheDocument();
     expect(screen.getByText("Last API Update")).toBeInTheDocument();

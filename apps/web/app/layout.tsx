@@ -3,7 +3,7 @@ import { AppChrome } from "../components/shell/AppChrome";
 import "./style.css";
 
 export const metadata: Metadata = {
-  title: "NLGCP Operations Centre — Mission Control Interface",
+  title: "NLGCP Mission Control — Nigeria Localised GNSS Correction Platform",
   description:
     "Read-only GNSS control-plane telemetry and Mission Control interface for NLGCP loopback validation",
 };

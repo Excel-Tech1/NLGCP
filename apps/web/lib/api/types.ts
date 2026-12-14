@@ -452,3 +452,179 @@ export type ProvenanceClass =
   | "RESEARCH_ONLY"
   | "UNVERIFIED"
   | "UNKNOWN";
+
+/* --- 2026 Master Engineering Programme endpoints (read-only) --- */
+
+export interface StationHealthRecord {
+  station_id: string;
+  classification: string;
+  health: string;
+  live_stream_connected: boolean;
+  last_seen_utc: string | null;
+  data_freshness: string;
+  constellation_availability: string;
+  epoch_count: number;
+  reference_frames: string[];
+  truth_ready_any: boolean;
+  scientific_validity: string | null;
+}
+
+export interface StationsHealthResponse {
+  timestamp_utc: string;
+  count: number;
+  live_cors_ingestion_status: string;
+  stations: StationHealthRecord[];
+  operational_approved: boolean;
+}
+
+export interface InfrastructureProbe {
+  name: string;
+  status: string;
+  detail: string;
+  latency_ms: number | null;
+  operational_approved: boolean;
+  endpoint?: string;
+  server_name?: string;
+  server_version?: string;
+  service?: string;
+  table_counts?: Record<string, number>;
+}
+
+export interface InfrastructureStatusResponse {
+  timestamp_utc: string;
+  probes: InfrastructureProbe[];
+  connected: string[];
+  configured_count: number;
+  note: string;
+  operational_approved: boolean;
+}
+
+export interface ArchitectureComponent {
+  id: string;
+  name: string;
+  technology: string;
+  maturity: string;
+  validation: string;
+  dependencies: string[];
+  interface: string;
+}
+
+export interface ArchitectureFlow {
+  from: string;
+  to: string;
+  label: string;
+}
+
+export interface ArchitectureResponse {
+  timestamp_utc: string;
+  components: ArchitectureComponent[];
+  flows: ArchitectureFlow[];
+  operational_approved: boolean;
+  note: string;
+}
+
+export interface ExperimentRecord {
+  experiment_id: string | null;
+  title: string | null;
+  milestone: string | null;
+  status: string | null;
+  data_classification: string | null;
+  datasets: string[];
+  validation_highest_level: string | null;
+  reproducibility_status: string | null;
+  summary_results: string | null;
+}
+
+export interface ExperimentsResponse {
+  timestamp_utc: string;
+  count: number;
+  experiments: ExperimentRecord[];
+  operational_approved: boolean;
+}
+
+export interface RoverStatusResponse {
+  timestamp_utc: string;
+  software_rover: {
+    status: string;
+    engine: string;
+    evidence_run: string;
+    full_day_runs: number;
+    guard_accepted_fix_epochs: number;
+    false_fix_escapes: number;
+    phase14d_regression_parity_h_mm: { static: number; kinematic: number };
+    classification: string;
+  };
+  physical_rover: { status: string; validation: string };
+  live_cors: boolean;
+  operational_approved: boolean;
+  operational_classification: string;
+  notice: string;
+}
+
+export interface RuntimeStatusResponse {
+  timestamp_utc: string;
+  state: string;
+  reason: string;
+  caster: string;
+  replay: string;
+  processing: string;
+  processing_reason?: string;
+  control_enabled: boolean;
+  operational_approved: boolean;
+  operational_classification: string;
+}
+
+export interface Phase14eStatusResponse {
+  timestamp_utc: string;
+  attached: boolean;
+  status: string;
+  run_id: string | null;
+  constellations_active: string[];
+  roti_status: string;
+  dop_status: string;
+  live_cors: boolean;
+  operational_approved: boolean;
+  operational_classification: string;
+  network_boundary: string;
+  physical_receiver_validation: string;
+  experiments: Record<string, unknown>;
+}
+
+export interface SecurityFindingRecord {
+  security_id: string | null;
+  severity: string | null;
+  area: string | null;
+  status: string | null;
+  summary: string | null;
+  blocks_non_loopback_deployment: boolean | null;
+  current_lab_mitigation: string | null;
+}
+
+export interface SecurityFindingsResponse {
+  timestamp_utc: string;
+  audit_date: string | null;
+  count: number;
+  open_count: number;
+  findings: SecurityFindingRecord[];
+  operational_approved: boolean;
+  operational_classification: string;
+  note: string;
+}
+
+export interface DatasetRecord {
+  dataset_id: string | null;
+  name: string | null;
+  dataset_type: string | null;
+  source_classification: string | null;
+  source_provider: string | null;
+  immutable_source: boolean | null;
+  integrity_sha256: string | null;
+  availability: string | boolean | null;
+}
+
+export interface DatasetsResponse {
+  timestamp_utc: string;
+  count: number;
+  datasets: DatasetRecord[];
+  operational_approved: boolean;
+}

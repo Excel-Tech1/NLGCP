@@ -489,6 +489,28 @@ export function CorrectionsView() {
         loading={isInitialLoading}
         errorMessage={snapshot.processing.errorMessage}
       />
+
+      <Panel
+        indexTag="CE-05"
+        title="FKP and MAC — Not Implemented"
+        subtitle="Network correction formats beyond experimental VRS"
+        headingId="corrections-fkp-mac"
+      >
+        <div className="mc-grid-2">
+          <div>
+            <StatusBadge state="UNKNOWN" label="COMING SOON — NOT IMPLEMENTED" />
+            <p><strong>FKP</strong> (Flächenkorrekturparameter): not implemented in NLGCP. No FKP parameters are generated or broadcast; no performance values are claimed.</p>
+          </div>
+          <div>
+            <StatusBadge state="UNKNOWN" label="COMING SOON — NOT IMPLEMENTED" />
+            <p><strong>MAC</strong> (Master–Auxiliary Concept): not implemented in NLGCP. RTCM generation covers the implemented message families shown in the RTCM Monitor; MAC messages are not produced.</p>
+          </div>
+        </div>
+        <p className="mc-panel-subtitle">
+          Detailed views: <a href="/dashboard/rtcm">RTCM Monitor</a> (generated families, CRC) ·{" "}
+          <a href="/dashboard/ntrip">NTRIP Management</a> (loopback caster only — no public caster).
+        </p>
+      </Panel>
     </>
   );
 }

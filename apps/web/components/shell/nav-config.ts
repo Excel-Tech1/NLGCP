@@ -1,12 +1,21 @@
+/**
+ * Mission Control 2.0 workspace navigation (MC-02).
+ *
+ * Seven top-level workspaces. Legacy detailed routes are preserved and map
+ * to their parent workspace for highlighting:
+ * - GNSS Infrastructure: /dashboard/stations, /dashboard/network
+ * - Correction Services: /dashboard/corrections, /dashboard/rtcm, /dashboard/ntrip
+ * - Security & Governance: /dashboard/diagnostics, /dashboard/administration
+ * - Experiments & Research: /dashboard/rover (software-rover workspace)
+ */
 export type NavIconId =
   | "overview"
-  | "stations"
-  | "network"
+  | "infrastructure"
   | "corrections"
-  | "rtcm"
-  | "ntrip"
-  | "diagnostics"
-  | "administration";
+  | "replay"
+  | "research"
+  | "architecture"
+  | "security";
 
 export interface NavItemConfig {
   id: NavIconId;
@@ -22,68 +31,81 @@ export const NAV_ITEMS: ReadonlyArray<NavItemConfig> = [
     id: "overview",
     label: "Overview",
     href: "/dashboard",
-    breadcrumb: "OPS / OVERVIEW",
+    breadcrumb: "MC / OVERVIEW",
     pageTitle: "Mission Control Overview",
   },
   {
-    id: "stations",
-    label: "Reference Stations",
-    href: "/dashboard/stations",
-    breadcrumb: "OPS / STATIONS",
-    pageTitle: "Reference Stations",
-  },
-  {
-    id: "network",
-    label: "GNSS Network",
-    href: "/dashboard/network",
-    breadcrumb: "OPS / NETWORK",
-    pageTitle: "GNSS Network Map",
+    id: "infrastructure",
+    label: "GNSS Infrastructure",
+    href: "/dashboard/infrastructure",
+    breadcrumb: "MC / INFRASTRUCTURE",
+    pageTitle: "GNSS Infrastructure",
   },
   {
     id: "corrections",
-    label: "Correction Engine",
+    label: "Correction Services",
     href: "/dashboard/corrections",
-    breadcrumb: "OPS / CORRECTIONS",
-    pageTitle: "Correction Engine",
+    breadcrumb: "MC / CORRECTIONS",
+    pageTitle: "Correction Services",
   },
   {
-    id: "rtcm",
-    label: "RTCM Monitor",
-    href: "/dashboard/rtcm",
-    breadcrumb: "OPS / RTCM",
-    pageTitle: "RTCM Monitor",
+    id: "replay",
+    label: "Historical Replay",
+    href: "/dashboard/replay",
+    breadcrumb: "MC / REPLAY",
+    pageTitle: "Historical Data Replay",
   },
   {
-    id: "ntrip",
-    label: "NTRIP Management",
-    href: "/dashboard/ntrip",
-    breadcrumb: "OPS / NTRIP",
-    pageTitle: "NTRIP Management",
+    id: "research",
+    label: "Experiments & Research",
+    href: "/dashboard/experiments",
+    breadcrumb: "MC / RESEARCH",
+    pageTitle: "Experiments & Research",
   },
   {
-    id: "diagnostics",
-    label: "Diagnostics",
-    href: "/dashboard/diagnostics",
-    breadcrumb: "OPS / DIAGNOSTICS",
-    pageTitle: "Engineering Diagnostics",
+    id: "architecture",
+    label: "Architecture",
+    href: "/dashboard/architecture",
+    breadcrumb: "MC / ARCHITECTURE",
+    pageTitle: "Architecture",
   },
   {
-    id: "administration",
-    label: "Administration",
-    href: "/dashboard/administration",
-    breadcrumb: "OPS / ADMIN",
-    pageTitle: "Administration (Read-Only)",
+    id: "security",
+    label: "Security & Governance",
+    href: "/dashboard/security",
+    breadcrumb: "MC / SECURITY",
+    pageTitle: "Security & Governance",
   },
 ];
 
-export function isNavItemActive(item: NavItemConfig, pathname: string | null): boolean {
+/** Legacy detailed routes preserved under their MC-2.0 parent workspace. */
+const LEGACY_PARENT: Record<string, NavIconId> = {
+  "/dashboard/stations": "infrastructure",
+  "/dashboard/network": "infrastructure",
+  "/dashboard/rtcm": "corrections",
+  "/dashboard/ntrip": "corrections",
+  "/dashboard/rover": "research",
+  "/dashboard/diagnostics": "security",
+  "/dashboard/administration": "security",
+};
+
+export function workspaceIdForPath(pathname: string | null): NavIconId {
   const current = pathname || "/";
-  if (item.id === "overview") {
-    return current === "/" || current === "/dashboard";
+  if (current === "/" || current === "/dashboard") return "overview";
+  for (const [route, id] of Object.entries(LEGACY_PARENT)) {
+    if (current === route || current.startsWith(`${route}/`)) return id;
   }
-  return current === item.href || current.startsWith(`${item.href}/`);
+  const match = NAV_ITEMS.find(
+    (item) => current === item.href || current.startsWith(`${item.href}/`),
+  );
+  return match?.id ?? "overview";
+}
+
+export function isNavItemActive(item: NavItemConfig, pathname: string | null): boolean {
+  return workspaceIdForPath(pathname) === item.id;
 }
 
 export function resolveActiveNavItem(pathname: string | null): NavItemConfig {
-  return NAV_ITEMS.find((item) => isNavItemActive(item, pathname)) ?? NAV_ITEMS[0];
+  const id = workspaceIdForPath(pathname);
+  return NAV_ITEMS.find((item) => item.id === id) ?? NAV_ITEMS[0];
 }

@@ -4,54 +4,74 @@
    compact telemetry density, restrained state colour, zero decorative glow.
    ========================================================================== */
 
+/* Mission Control 2.0 — Monochrome Engineering Command Centre (MC-02).
+   Light neutral surfaces, black/white/grey identity, status colour used
+   sparingly. Typography: Source Sans 3 (headings/UI) -> IBM Plex Sans
+   (body/tables) -> IBM Plex Mono (technical values), with system fallbacks
+   because no font files are bundled in the repository. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Centralised Mission Control 2.0 tokens */
-  --bg: #16171b;
-  --panel: #1f2127;
-  --panel-hover: #262930;
-  --border: #2c2f36;
-  --text: #e6e8ec;
-  --text-dim: #8b909a;
-  --accent: #2f9bff;
-  --info: #4c8dff;
-  --ok: #3fb950;
-  --warn: #e8833a;
-  --err: #e5484d;
-  --chart-1: #4c6ef5;
-  --chart-2: #e8833a;
-  --chart-3: #3fb950;
-  --chart-4: #e5484d;
+  --mc-background: #f7f7f5;
+  --mc-surface: #ffffff;
+  --mc-surface-secondary: #f1f1ef;
+  --mc-text-primary: #171717;
+  --mc-text-secondary: #626262;
+  --mc-text-muted: #929292;
+  --mc-border: #e5e5e3;
+  --mc-border-strong: #d4d4d1;
+  --mc-dark: #171717;
+  --mc-dark-surface: #222222;
+  --mc-success: #387b59;
+  --mc-warning: #a87927;
+  --mc-danger: #b74c4c;
+  --mc-info: #587a9b;
+
+  --bg: var(--mc-background);
+  --panel: var(--mc-surface);
+  --panel-hover: var(--mc-surface-secondary);
+  --border: var(--mc-border);
+  --text: var(--mc-text-primary);
+  --text-dim: var(--mc-text-secondary);
+  --text-muted: var(--mc-text-muted);
+  --accent: var(--mc-dark);
+  --info: var(--mc-info);
+  --ok: var(--mc-success);
+  --warn: var(--mc-warning);
+  --err: var(--mc-danger);
+  --chart-1: var(--mc-info);
+  --chart-2: var(--mc-warning);
+  --chart-3: var(--mc-success);
+  --chart-4: var(--mc-danger);
   --chart-grid: color-mix(in srgb, var(--border) 72%, transparent);
   --chart-axis: var(--text-dim);
-  --chart-tooltip-bg: var(--panel-hover);
-  --chart-tooltip-border: var(--border);
+  --chart-tooltip-bg: var(--mc-dark-surface);
+  --chart-tooltip-border: var(--mc-dark-surface);
   --chart-line-width: 1.5px;
-  --radius: 6px;
-  --font-ui: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 4px;
+  --font-head: "Source Sans 3", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: "IBM Plex Sans", "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Derived structural tokens */
-  --brand-cyan: #35b9d5;
+  --brand-cyan: var(--mc-dark);
   --border-subtle: color-mix(in srgb, var(--border) 62%, transparent);
-  --border-strong: color-mix(in srgb, var(--border) 70%, var(--text-dim));
+  --border-strong: var(--mc-border-strong);
   --panel-raised: var(--panel-hover);
-  --panel-inset: color-mix(in srgb, var(--bg) 78%, var(--panel));
-  --map-ocean: var(--bg);
-  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
-  --ok-soft: color-mix(in srgb, var(--ok) 15%, transparent);
-  --warn-soft: color-mix(in srgb, var(--warn) 15%, transparent);
-  --err-soft: color-mix(in srgb, var(--err) 15%, transparent);
-  --info-soft: color-mix(in srgb, var(--info) 15%, transparent);
-  --neutral-soft: color-mix(in srgb, var(--text-dim) 15%, transparent);
+  --panel-inset: var(--mc-surface-secondary);
+  --map-ocean: var(--mc-surface-secondary);
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, transparent);
+  --err-soft: color-mix(in srgb, var(--err) 12%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 12%, transparent);
+  --neutral-soft: color-mix(in srgb, var(--text-dim) 12%, transparent);
   --on-solid: #ffffff;
-  --ok-solid: color-mix(in srgb, var(--ok) 58%, var(--bg));
-  --warn-solid: color-mix(in srgb, var(--warn) 58%, var(--bg));
-  --err-solid: color-mix(in srgb, var(--err) 58%, var(--bg));
-  --info-solid: color-mix(in srgb, var(--info) 58%, var(--bg));
-  --neutral-solid: color-mix(in srgb, var(--text-dim) 55%, var(--bg));
-  --sidebar-width: 168px;
+  --ok-solid: var(--mc-success);
+  --warn-solid: var(--mc-warning);
+  --err-solid: var(--mc-danger);
+  --info-solid: var(--mc-info);
+  --neutral-solid: var(--mc-text-secondary);
+  --sidebar-width: 196px;
   --sidebar-collapsed-width: 52px;
   --topbar-height: 46px;
   --safety-height: 32px;
@@ -507,6 +527,7 @@ ol {
 }
 
 .mc-page-title {
+  font-family: var(--font-head);
   overflow: hidden;
   font-size: 13px;
   font-weight: 500;
@@ -1010,6 +1031,7 @@ ol {
 }
 
 .mc-panel-title {
+  font-family: var(--font-head);
   min-width: 0;
   color: var(--text);
   font-size: 13px;
@@ -2703,3 +2725,7 @@ ol {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* 2026 Architecture Explorer chain (monochrome, restrained) */
+.mc-arch-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; line-height: 2; }
+.mc-arch-node { border: 1px solid #d4d4d4; padding: 0.25rem 0.6rem; background: #fff; font-size: 12px; }
