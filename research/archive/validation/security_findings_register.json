@@ -16,7 +16,7 @@
         "services/correction-service/src/nlgcp_correction_service/client.py",
         "services/correction-service/src/nlgcp_correction_service/auth.py"
       ],
-      "current_lab_mitigation": "Strictly enforced 127.0.0.1 loopback bind (config.py:29-34)."
+      "current_lab_mitigation": "WS6: TLS available end-to-end on loopback lab caster (server cert) + Python/Go clients (verified TLS loopback test); plain transport remains the lab default and API control plane is HTTP lab-only behind future NGINX TLS termination. Finding stays OPEN until TLS is mandatory for any non-loopback path."
     },
     {
       "security_id": "SEC-02",
@@ -30,43 +30,73 @@
         "services/correction-service/src/nlgcp_correction_service/auth.py",
         "apps/api/src/nlgcp_api/"
       ],
-      "current_lab_mitigation": "Ephemeral/local test credentials only; .env excluded by .gitignore."
+      "current_lab_mitigation": "WS6: caster/client credentials now PBKDF2-SHA256 hashed at rest (per-user salt, rotation via CredentialStore.rotate, pre-hashed env entries supported); WS3 control POSTs require a bearer token (constant-time). Remaining: no expiry automation, GET catalogue endpoints unauthenticated (loopback lab), token supplied via env plaintext. Finding stays OPEN."
     },
     {
       "security_id": "SEC-03",
       "severity": "HIGH",
       "area": "Pre-auth DoS & brute-force resistance",
-      "status": "OPEN",
-      "blocks_non_loopback_deployment": true,
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
       "summary": "LocalNtripCaster._accept_loop() spawns a new thread per accepted TCP socket before authentication; max_clients is enforced post-auth with no pre-auth cap or per-IP auth rate limiting.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/caster.py"
       ],
-      "current_lab_mitigation": "Loopback-only listener (listen(min(32, max_clients * 2)))."
+      "current_lab_mitigation": "Loopback-only listener (listen(min(32, max_clients * 2))).",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Pre-auth BoundedSemaphore (max_pre_auth_connections) enforced in caster accept loop since B-08; exhaustion returns 503 + PRE_AUTH fault event.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_pre_auth_sem, _accept_loop)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec03_pre_auth_exhaustion_rejected (WS6, executed PASS)"
+        ],
+        "residual_risk": "Lab-scope verified. Semaphore bound is configurable; no distributed rate limiting (single-host lab)."
+      }
     },
     {
       "security_id": "SEC-04",
       "severity": "HIGH",
       "area": "Source-push concurrency & lifecycle bounds",
-      "status": "OPEN",
-      "blocks_non_loopback_deployment": true,
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
       "summary": "Authenticated POST and v1 SOURCE handlers do not enforce max_sources or exclusive single-writer mountpoint locks.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/caster.py"
       ],
-      "current_lab_mitigation": "Single local synthetic source in lab tests."
+      "current_lab_mitigation": "Single local synthetic source in lab tests.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Exclusive single-writer source lease per mountpoint plus max_sources semaphore, enforced fail-closed.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_try_acquire_source_lease/_release_source_lease)",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec04_sec07_sec11_caster_hardening (executed PASS)"
+        ],
+        "residual_risk": "Lab-scope verified on single caster process."
+      }
     },
     {
       "security_id": "SEC-05",
       "severity": "HIGH",
       "area": "Go ingestor HTTP server timeouts & container bind",
-      "status": "OPEN",
-      "blocks_non_loopback_deployment": true,
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
       "summary": "Go ingestor constructs &http.Server with zero ReadHeaderTimeout, ReadTimeout, WriteTimeout, or IdleTimeout.",
       "code_locations": [
         "services/gnss-ingestor/cmd/ingestor/main.go"
       ],
-      "current_lab_mitigation": "compose.yml binds host port strictly to 127.0.0.1:8081:8081."
+      "current_lab_mitigation": "compose.yml binds host port strictly to 127.0.0.1:8081:8081.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Go ingestor HTTP server sets ReadHeader/Read/Write/Idle timeouts and MaxHeaderBytes.",
+        "evidence": [
+          "services/gnss-ingestor/cmd/ingestor/main.go (buildHTTPServer)",
+          "services/gnss-ingestor/cmd/ingestor/main_test.go (timeout assertions, go test PASS WS2/WS6)"
+        ],
+        "residual_risk": "Verified. Values are lab defaults; tuning is operational discretion."
+      }
     },
     {
       "security_id": "SEC-06",
@@ -78,43 +108,73 @@
       "code_locations": [
         "compose.yml"
       ],
-      "current_lab_mitigation": "All Compose host ports bind strictly to 127.0.0.1."
+      "current_lab_mitigation": "WS2/WS6: staging stack requires real POSTGRES/REDIS secrets (fail-closed :? interpolation, unpublished data services, authenticated Redis). Base lab compose still defaults POSTGRES_PASSWORD to CHANGE_ME for local dev only. Finding stays OPEN for the lab default."
     },
     {
       "security_id": "SEC-07",
       "severity": "MEDIUM",
       "area": "Slowloris / per-recv timeout without total header deadline",
-      "status": "OPEN",
-      "blocks_non_loopback_deployment": true,
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
       "summary": "_read_request_head() sets per-recv() timeout (5.0 s) rather than a cumulative monotonic wall-clock deadline across headers.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/caster.py"
       ],
-      "current_lab_mitigation": "Loopback-only lab access."
+      "current_lab_mitigation": "Loopback-only lab access.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Cumulative monotonic header deadline in _read_request_head (per-recv timeouts replaced).",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_read_request_head deadline)",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec04_sec07_sec11_caster_hardening (Slowloris drip test, PASS)"
+        ],
+        "residual_risk": "Lab-scope verified."
+      }
     },
     {
       "security_id": "SEC-08",
       "severity": "MEDIUM",
       "area": "Unauthenticated source-table disclosure by default",
-      "status": "OPEN",
+      "status": "RESOLVED_VERIFIED",
       "blocks_non_loopback_deployment": false,
       "summary": "CasterConfig.allow_unauthenticated_sourcetable defaults to True, exposing mountpoint metadata and bound port.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/config.py"
       ],
-      "current_lab_mitigation": "Standard NTRIP convention on 127.0.0.1."
+      "current_lab_mitigation": "Standard NTRIP convention on 127.0.0.1.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "allow_unauthenticated_sourcetable defaults False; unauthenticated GET / returns 401.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/config.py (CasterConfig default)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec08_sourcetable_requires_auth_by_default (WS6, PASS)"
+        ],
+        "residual_risk": "Verified default; operators can still explicitly opt in (visible in config)."
+      }
     },
     {
       "security_id": "SEC-09",
       "severity": "MEDIUM",
       "area": "Secret fields visible in dataclass repr()",
-      "status": "OPEN",
-      "blocks_non_loopback_deployment": true,
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
       "summary": "CasterConfig.client_credentials, CasterConfig.source_credentials, and ClientConfig.password lack repr=False.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/config.py"
       ],
-      "current_lab_mitigation": "StructuredEventLogger redacts configured secrets; Day 6 caplog test verified zero log leaks."
+      "current_lab_mitigation": "StructuredEventLogger redacts configured secrets; Day 6 caplog test verified zero log leaks.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Credential fields use repr=False on caster/client configs; passwords omitted from reprs.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/config.py",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec09_credentials_omitted_from_config_repr (PASS)"
+        ],
+        "residual_risk": "Verified for config reprs; log redaction additionally via StructuredEventLogger."
+      }
     },
     {
       "security_id": "SEC-10",
@@ -128,7 +188,7 @@
         "apps/api/Dockerfile",
         ".github/workflows/"
       ],
-      "current_lab_mitigation": "Local package tested via make check; all Compose host binds are 127.0.0.1."
+      "current_lab_mitigation": "WS2: all base images digest-pinned (Dockerfiles + lab/staging compose). Correction-service still has no standalone Dockerfile (packaged into API image WS3). No vulnerability scanner available/run in this environment. Finding stays OPEN."
     },
     {
       "security_id": "SEC-11",
@@ -140,19 +200,29 @@
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/caster.py"
       ],
-      "current_lab_mitigation": "Client GET 401/404 and connect/disconnect are logged with redaction."
+      "current_lab_mitigation": "Structured fault events cover method-not-allowed, pre-auth exhaustion, TLS handshake and auth failures (diagnostics ring buffer + logs), tested WS6. Not every rejection path (e.g. all SOURCE rejections) emits audit events yet. Finding stays OPEN (partial)."
     },
     {
       "security_id": "SEC-12",
       "severity": "LOW",
       "area": "fetch_sourcetable() error accounting",
-      "status": "OPEN",
+      "status": "RESOLVED_VERIFIED",
       "blocks_non_loopback_deployment": false,
       "summary": "fetch_sourcetable() returns (None, '') on malformed response without recording an error in ClientDiagnostics.",
       "code_locations": [
         "services/correction-service/src/nlgcp_correction_service/client.py"
       ],
-      "current_lab_mitigation": "Used only for local source-table probes; receive_frames() tracks all errors."
+      "current_lab_mitigation": "Used only for local source-table probes; receive_frames() tracks all errors.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "fetch_sourcetable records malformed_sourcetable_* diagnostics errors instead of silent empty results.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/client.py (fetch_sourcetable record_error paths)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec12_malformed_sourcetable_recorded (WS6, PASS)"
+        ],
+        "residual_risk": "Verified for sourcetable fetch path."
+      }
     },
     {
       "security_id": "SEC-13",

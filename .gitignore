@@ -48,3 +48,8 @@ storage/precise-products/*
 *.rtcm
 *.ubx
 *.sp3
+
+.env.deploy
+!infrastructure/deployment/.env.deploy.example
+infrastructure/deployment/certs/*.pem
+backups/

@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import hmac
+import os
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -64,10 +67,60 @@ def parse_basic_authorization(header_value: str | None) -> tuple[str, str] | Non
 
 
 class CredentialStore:
-    """In-memory constant-time credential verifier for local lab testing."""
+    """Hashed in-memory credential verifier (WS6 hardening of SEC-02).
+
+    Plaintext passwords are hashed at construction with PBKDF2-HMAC-SHA256
+    (per-user random salt) and never retained. Pre-hashed entries in the
+    ``pbkdf2-sha256$<iterations>$<salt_hex>$<hash_hex>`` format are accepted
+    as-is (so deployments can store only hashes in env/config). ``rotate``
+    atomically replaces the whole credential set (manual rotation; the old
+    set stops verifying immediately). Timing: verify iterates all accounts.
+    """
+
+    _PREFIX = "pbkdf2-sha256"
+    _ITERATIONS = 200_000
 
     def __init__(self, credentials: Mapping[str, str]) -> None:
-        self._credentials: dict[str, str] = dict(credentials)
+        self._lock = threading.Lock()
+        self._hashes: dict[str, str] = {
+            user: self._hash(password) for user, password in credentials.items()
+        }
+
+    @classmethod
+    def _hash(cls, password: str) -> str:
+        if password.startswith(cls._PREFIX + "$"):
+            return password
+        salt = os.urandom(16)
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt, cls._ITERATIONS
+        )
+        return f"{cls._PREFIX}${cls._ITERATIONS}${salt.hex()}${digest.hex()}"
+
+    @staticmethod
+    def _verify_hash(stored: str, provided_password: str) -> bool:
+        try:
+            _, iterations_s, salt_hex, hash_hex = stored.split("$", 3)
+            iterations = int(iterations_s)
+            salt = bytes.fromhex(salt_hex)
+            expected = bytes.fromhex(hash_hex)
+        except (ValueError, TypeError):
+            return False
+        actual = hashlib.pbkdf2_hmac(
+            "sha256", provided_password.encode("utf-8"), salt, iterations
+        )
+        return hmac.compare_digest(actual, expected)
+
+    def rotate(self, credentials: Mapping[str, str]) -> None:
+        """Atomically replace all credentials (old passwords stop working)."""
+        new_hashes = {
+            user: self._hash(password) for user, password in credentials.items()
+        }
+        with self._lock:
+            self._hashes = new_hashes
+
+    def _snapshot(self) -> dict[str, str]:
+        with self._lock:
+            return dict(self._hashes)
 
     def verify_basic(self, authorization_header: str | None) -> AuthResult:
         """Verify an HTTP Basic Authorization header using constant-time comparison."""
@@ -77,14 +130,11 @@ class CredentialStore:
         provided_user, provided_pass = parsed
         matched_user: str | None = None
         matched_pass = False
-        # Iterate all configured accounts to avoid timing leaks on username lookup.
-        for candidate_user, expected_pass in self._credentials.items():
+        for candidate_user, stored in self._snapshot().items():
             user_ok = hmac.compare_digest(
                 provided_user.encode("utf-8"), candidate_user.encode("utf-8")
             )
-            pass_ok = hmac.compare_digest(
-                provided_pass.encode("utf-8"), expected_pass.encode("utf-8")
-            )
+            pass_ok = self._verify_hash(stored, provided_pass)
             if user_ok and pass_ok:
                 matched_user = candidate_user
                 matched_pass = True
@@ -94,12 +144,12 @@ class CredentialStore:
 
     def verify_v1_source_password(self, password: str) -> AuthResult:
         """Verify an NTRIP v1 ``SOURCE <password> /<mount>`` password."""
-        if not password or not self._credentials:
+        if not password:
             return AuthResult(False, None, "missing_source_password")
         matched_user: str | None = None
         matched = False
-        for candidate_user, expected_pass in self._credentials.items():
-            if hmac.compare_digest(password.encode("utf-8"), expected_pass.encode("utf-8")):
+        for candidate_user, stored in self._snapshot().items():
+            if self._verify_hash(stored, password):
                 matched_user = candidate_user
                 matched = True
         if matched and matched_user is not None:
@@ -107,5 +157,9 @@ class CredentialStore:
         return AuthResult(False, None, "invalid_source_password")
 
     def secrets_tuple(self) -> tuple[str, ...]:
-        """Return secret values for log redaction (never exposed in API responses)."""
-        return tuple(self._credentials.values())
+        """No plaintext secrets are retained; hashes are not log secrets.
+
+        Callers needing log redaction must pass the operator-supplied
+        plaintexts they already hold (caster logger does this from config).
+        """
+        return ()

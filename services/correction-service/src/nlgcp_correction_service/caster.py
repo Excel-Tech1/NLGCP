@@ -28,6 +28,7 @@ import logging
 import queue
 import select
 import socket
+import ssl
 import threading
 import time
 import uuid
@@ -108,11 +109,14 @@ class LocalNtripCaster:
         )
         self.logger = StructuredEventLogger(
             "nlgcp.correction_service.caster",
+            # WS6: store holds only PBKDF2 hashes; logger redaction uses the
+            # operator-supplied plaintexts from config (never persisted).
             secrets=(
-                *self._client_auth.secrets_tuple(),
-                *self._source_auth.secrets_tuple(),
+                *config.client_credentials.values(),
+                *config.source_credentials.values(),
             ),
         )
+        self._tls_context: ssl.SSLContext | None = None
         self.broker = MountpointBroker(
             self.registry,
             self.diagnostics,
@@ -152,6 +156,18 @@ class LocalNtripCaster:
         sock.settimeout(0.25)
         sock.bind((self.config.host, self.config.port))
         sock.listen(min(32, self.config.max_clients * 2))
+        if self.config.tls_cert_file:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            try:
+                ctx.load_cert_chain(
+                    certfile=self.config.tls_cert_file,
+                    keyfile=self.config.tls_key_file,
+                )
+            except (OSError, ssl.SSLError) as exc:
+                sock.close()
+                raise ValueError("tls certificate load failed") from exc
+            self._tls_context = ctx
         self._bound_port = int(sock.getsockname()[1])
         self._listen_sock = sock
         self.diagnostics.set_running(self._bound_port)
@@ -274,7 +290,9 @@ class LocalNtripCaster:
             self.broker.close_mountpoint_clients(mountpoint)
 
     def status_snapshot(self) -> dict[str, Any]:
-        return self.diagnostics.snapshot()
+        snap = self.diagnostics.snapshot()
+        snap["tls_enabled"] = bool(self.config.tls_cert_file)
+        return snap
 
     def _accept_loop(self) -> None:
         while not self._stop_event.is_set():
@@ -302,7 +320,7 @@ class LocalNtripCaster:
                     conn.close()
                 continue
             worker = threading.Thread(
-                target=self._handle_connection,
+                target=self._handle_connection_tls_first,
                 args=(conn,),
                 name="nlgcp-caster-conn",
                 daemon=True,
@@ -348,6 +366,23 @@ class LocalNtripCaster:
         ).encode("ascii") + encoded
         with suppress(OSError):
             _sendall_loop(conn, response)
+
+    def _handle_connection_tls_first(self, conn: socket.socket) -> None:
+        """WS6: terminate TLS (when configured) before any plaintext handling."""
+        if self._tls_context is not None:
+            try:
+                conn = self._tls_context.wrap_socket(conn, server_side=True)
+            except (OSError, ssl.SSLError):
+                self.diagnostics.record_connection_error()
+                self.diagnostics.record_fault_event(
+                    event_type="tls_handshake_failed",
+                    reason_code="TLS_HANDSHAKE_FAILED",
+                    detail="client did not complete a TLS handshake",
+                )
+                with suppress(OSError):
+                    conn.close()
+                return
+        self._handle_connection(conn)
 
     def _handle_connection(self, conn: socket.socket) -> None:
         pre_auth_held = True
@@ -471,6 +506,19 @@ class LocalNtripCaster:
             )
             return
 
+        allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
+        if allowed_mounts is not None and mount_name not in allowed_mounts:
+            self.diagnostics.record_auth_failure()
+            self.logger.emit(
+                logging.WARNING,
+                "client_mountpoint_denied",
+                mountpoint=mount_name,
+                username=auth.username,
+                reason="mountpoint_not_in_acl",
+            )
+            self._send_http_error(conn, "403 Forbidden", "Mountpoint not allowed for user\n")
+            return
+
         if self.registry.get(mount_name) is None:
             self.logger.emit(
                 logging.WARNING,
@@ -592,6 +640,19 @@ class LocalNtripCaster:
                 extra_headers='WWW-Authenticate: Basic realm="NLGCP-LAB-SOURCE"\r\n',
             )
             return
+        allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
+        if allowed_mounts is not None and mount_name not in allowed_mounts:
+            self.diagnostics.record_auth_failure()
+            self.logger.emit(
+                logging.WARNING,
+                "client_mountpoint_denied",
+                mountpoint=mount_name,
+                username=auth.username,
+                reason="mountpoint_not_in_acl",
+            )
+            self._send_http_error(conn, "403 Forbidden", "Mountpoint not allowed for user\n")
+            return
+
         if self.registry.get(mount_name) is None:
             self.diagnostics.record_fault_event(
                 event_type="unknown_source_mountpoint",
@@ -661,6 +722,19 @@ class LocalNtripCaster:
             with suppress(OSError):
                 _sendall_loop(conn, b"ERROR - Bad Password\r\n")
             return
+        allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
+        if allowed_mounts is not None and mount_name not in allowed_mounts:
+            self.diagnostics.record_auth_failure()
+            self.logger.emit(
+                logging.WARNING,
+                "client_mountpoint_denied",
+                mountpoint=mount_name,
+                username=auth.username,
+                reason="mountpoint_not_in_acl",
+            )
+            self._send_http_error(conn, "403 Forbidden", "Mountpoint not allowed for user\n")
+            return
+
         if self.registry.get(mount_name) is None:
             self.diagnostics.record_fault_event(
                 event_type="unknown_source_mountpoint",

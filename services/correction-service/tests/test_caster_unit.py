@@ -139,7 +139,12 @@ def test_credential_store_constant_time_verification_and_redaction() -> None:
     bad_pass = basic_auth_header(TEST_USER, "wrong_pass")
     assert store.verify_basic(bad_pass).authenticated is False
 
-    logger = StructuredEventLogger("nlgcp.test.redact", secrets=store.secrets_tuple())
+    # WS6: the store retains only PBKDF2 hashes (no plaintext to redact
+    # from); loggers are fed the operator-supplied plaintexts (as the
+    # caster now does) purely for output scrubbing.
+    assert store.secrets_tuple() == ()
+    assert TEST_PASS not in str(store._hashes.values())  # noqa: SLF001 - retention check
+    logger = StructuredEventLogger("nlgcp.test.redact", secrets=(TEST_PASS,))
     emitted = logger.emit(
         logging.INFO,
         "auth_check",

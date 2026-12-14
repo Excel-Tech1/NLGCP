@@ -58,7 +58,15 @@ class CasterConfig:
     max_queue_frames: int = 256
     socket_timeout_s: float = 5.0
     client_write_timeout_s: float = 5.0
-    allow_unauthenticated_sourcetable: bool = True
+    allow_unauthenticated_sourcetable: bool = False
+    # WS6 TLS (loopback lab / private staging): when tls_cert_file is set a
+    # key file is required too; plain HTTP otherwise (never silently mixed).
+    tls_cert_file: str = ""
+    tls_key_file: str = ""
+    # WS6 per-user mountpoint ACL: username -> allowed mountpoints.
+    # Empty = any authenticated client may use any registered mountpoint
+    # (legacy lab behaviour); non-empty entries are enforced fail-closed.
+    client_mountpoint_acl: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def validate(self) -> None:
         _validate_loopback_host(self.host, "host")
@@ -94,6 +102,21 @@ class CasterConfig:
             raise ConfigurationError("max_queue_frames must be within [1, 4096]")
         if self.socket_timeout_s <= 0 or self.client_write_timeout_s <= 0:
             raise ConfigurationError("socket timeouts must be positive")
+        if bool(self.tls_cert_file) != bool(self.tls_key_file):
+            raise ConfigurationError(
+                "tls_cert_file and tls_key_file must be set together"
+            )
+        for username, mounts in self.client_mountpoint_acl.items():
+            if username not in self.client_credentials:
+                raise ConfigurationError(
+                    f"client_mountpoint_acl user {username!r} is not a configured client"
+                )
+            if not mounts or any(
+                not m or "/" in m or " " in m for m in mounts
+            ):
+                raise ConfigurationError(
+                    f"client_mountpoint_acl[{username!r}] must list mountpoint tokens"
+                )
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> CasterConfig:
@@ -147,6 +170,10 @@ class ClientConfig:
     read_timeout_s: float = 3.0
     max_header_bytes: int = 8192
     read_chunk_bytes: int = 4096
+    use_tls: bool = False
+    tls_ca_file: str = ""
+    # Diagnostic only: skips certificate verification. Never a default.
+    tls_insecure_skip_verify: bool = False
     reconnect_policy: ReconnectPolicy = field(
         default_factory=lambda: ReconnectPolicy(
             base_delay_s=0.1, max_delay_s=2.0, max_attempts=3
@@ -174,6 +201,8 @@ class ClientConfig:
         problems = self.reconnect_policy.validate()
         if problems:
             raise ConfigurationError("invalid reconnect_policy: " + "; ".join(problems))
+        if self.tls_ca_file and not self.use_tls:
+            raise ConfigurationError("tls_ca_file requires use_tls=True")
         if self.reconnect_policy.max_attempts > 20:
             raise ConfigurationError(
                 "reconnect_policy.max_attempts must be <= 20 to prevent unbounded retry loops"

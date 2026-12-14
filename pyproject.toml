@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling==1.28.0"] # WS2 pinned (upstream resolver drift)
 build-backend = "hatchling.build"
 
 [project]
@@ -71,6 +71,7 @@ testpaths = [
   "research/research_archive/tests",
   "services/correction-service/tests",
   "tests/e2e",
+  "tests/container",
 ]
 
 [tool.ruff]
@@ -121,6 +122,7 @@ files = [
   "services/correction-service/src",
   "services/correction-service/tests",
   "tests/e2e",
+  "tests/container",
   "scripts/run_gnss_qc.py",
   "scripts/run_single_base_rtk.py",
   "scripts/run_network_rtk.py",

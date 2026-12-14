@@ -15,12 +15,16 @@ Security & reliability invariants:
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import hashlib
 import os
+import pty
 import secrets
+import select
 import signal
 import socket
 import subprocess
+import termios
 import threading
 import time
 from collections.abc import Sequence
@@ -107,6 +111,52 @@ def locate_rtkrcv() -> Path | None:
     rtk_src = os.environ.get("RTKLIB_SOURCE", "/home/excellence/RTKLIB")
     cand = Path(rtk_src) / "app" / "rtkrcv" / "gcc" / "rtkrcv"
     return cand if cand.is_file() and os.access(cand, os.X_OK) else None
+
+
+def _spawn_rtkrcv_with_pty(argv: list[str], cwd: Path) -> tuple[subprocess.Popen[bytes], int]:
+    """Spawn rtkrcv attached to a fresh pseudo-terminal.
+
+    Unmodified RTKLIB rtkrcv opens its console on /dev/tty and exits
+    immediately when no controlling terminal exists (e.g. under pytest
+    pipes), which made the loopback lifecycle test environment-dependent.
+    Allocating a PTY as the controlling terminal makes the run deterministic
+    without modifying RTKLIB.
+    """
+    master_fd, slave_fd = pty.openpty()
+
+    def _preexec() -> None:
+        os.setsid()
+        fcntl.ioctl(slave_fd, termios.TIOCSCTTY, 0)
+
+    proc = subprocess.Popen(
+        argv,
+        cwd=str(cwd),
+        stdin=slave_fd,
+        stdout=slave_fd,
+        stderr=slave_fd,
+        preexec_fn=_preexec,
+        close_fds=True,
+    )
+    os.close(slave_fd)
+    return proc, master_fd
+
+
+def _drain_pty(
+    master_fd: int, proc: subprocess.Popen[bytes], out: bytearray, timeout_s: float
+) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        ready, _, _ = select.select([master_fd], [], [], 0.1)
+        if ready:
+            try:
+                chunk = os.read(master_fd, 4096)
+            except OSError:
+                return
+            if not chunk:
+                return
+            out.extend(chunk)
+        elif proc.poll() is not None:
+            return
 
 
 def _terminate_process_cleanly(proc: subprocess.Popen[bytes], *, timeout_s: float = 3.0) -> bool:
@@ -785,37 +835,37 @@ def run_rtkrcv_loopback_validation(
         t_rover = threading.Thread(target=_serve_rover, daemon=True)
         t_rover.start()
 
-        proc = subprocess.Popen(
-            [str(rtkrcv_bin), "-s", "-o", str(conf_path), "-t", "2"],
-            cwd=str(work_dir),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+        proc, pty_master = _spawn_rtkrcv_with_pty(
+            [str(rtkrcv_bin), "-s", "-o", str(conf_path), "-t", "2"], cwd=work_dir
         )
+        pty_out = bytearray()
         try:
-            time.sleep(2.5)
+            # Poll (bounded) instead of a fixed sleep: rtkrcv startup latency
+            # varies under load and a fixed 2.5 s sample raced the connection.
             snap = caster.status_snapshot()
+            caster_frames_tx = int(snap.get("rtcm_frames_transmitted", 0))
+            deadline = time.monotonic() + 10.0
+            while caster_frames_tx <= 0 and time.monotonic() < deadline and proc.poll() is None:
+                time.sleep(0.1)
+                snap = caster.status_snapshot()
+                caster_frames_tx = int(snap.get("rtcm_frames_transmitted", 0))
             caster_clients_seen = max(
                 int(snap.get("active_clients", 0)),
                 int(snap.get("total_clients_served", 0)),
-                1 if int(snap.get("rtcm_frames_transmitted", 0)) > 0 else 0,
+                1 if caster_frames_tx > 0 else 0,
             )
-            caster_frames_tx = int(snap.get("rtcm_frames_transmitted", 0))
-            if proc.stdin is not None:
-                try:
-                    proc.stdin.write(b"shutdown\ny\n")
-                    proc.stdin.flush()
-                except OSError:
-                    pass
-            time.sleep(0.3)
+            _drain_pty(pty_master, proc, pty_out, timeout_s=0.5)
         finally:
             stop_ev.set()
+            with contextlib.suppress(OSError):
+                os.write(pty_master, b"shutdown\n")
+            _drain_pty(pty_master, proc, pty_out, timeout_s=0.5)
             clean_stop = _terminate_process_cleanly(proc)
-            try:
-                out_b, err_b = proc.communicate(timeout=2.0)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                out_b, err_b = proc.communicate(timeout=2.0)
+            _drain_pty(pty_master, proc, pty_out, timeout_s=1.0)
+            with contextlib.suppress(OSError):
+                os.close(pty_master)
+            out_b = bytes(pty_out)
+            err_b = b""
             rover_srv.close()
             t_rover.join(timeout=2.0)
 

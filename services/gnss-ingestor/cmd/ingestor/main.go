@@ -1,5 +1,7 @@
-// Command ingestor hosts the operational health boundary. It does not
-// connect to GNSS streams until a later runtime orchestration layer starts it.
+// Command ingestor hosts the health boundary and, when a source is
+// configured, runs the ingestion session (WS4): recorded .rtcm3 file via
+// NLGCP_INGESTOR_RECORDED_FILE, or live NTRIP via NLGCP_NTRIP_* env. With no
+// source configured it remains the honest health-only boundary (Phase 01).
 package main
 
 import (
@@ -8,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -40,12 +43,40 @@ func buildHTTPServer(address string, handler http.Handler) *http.Server {
 func main() {
 	settings := config.Load()
 	ntripConfig := ntrip.ConfigFromEnv()
-	configured := ntripConfig.Host != "" || ntripConfig.Mountpoint != "" || ntripConfig.Username != ""
+	recorded := ntripConfig.RecordedFile != ""
+	configured := recorded || ntripConfig.Host != "" || ntripConfig.Mountpoint != "" || ntripConfig.Username != ""
 	problems := []string{}
 	if configured {
 		problems = ntripConfig.Validate()
 	}
 	reporter := health.NewReporter(configured, problems)
+	stopContext, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var sessionWg sync.WaitGroup
+	if configured && len(problems) == 0 {
+		session := ntrip.NewSessionRunner(ntripConfig, reporter.SetStreamState)
+		reporter.SetMetricsProvider(session.Snapshot)
+		sessionWg.Add(1)
+		go func() {
+			defer sessionWg.Done()
+			mode := "live"
+			if recorded {
+				mode = "recorded"
+			}
+			slog.Info("starting ingestion session", "mode", mode)
+			if err := session.Run(stopContext); err != nil {
+				slog.Error("ingestion session ended with error", "error", err)
+				reporter.SetStreamState("ERROR")
+			} else {
+				slog.Info("ingestion session ended", "state", session.Snapshot()["state"])
+			}
+		}()
+	} else if configured {
+		slog.Error("ingestion not started: invalid configuration", "problems", problems)
+		reporter.SetStreamState("DISCONNECTED")
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health.Handler)
 	mux.HandleFunc("GET /live", health.Handler)
@@ -53,8 +84,6 @@ func main() {
 	mux.HandleFunc("GET /status", reporter.StatusHandler)
 	server := buildHTTPServer(settings.Address, mux)
 	slog.Info("starting GNSS ingestor health boundary", "address", settings.Address, "configured_stream", configured)
-	stopContext, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			slog.Error("server stopped", "error", err)
@@ -67,6 +96,18 @@ func main() {
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		slog.Error("graceful shutdown failed", "error", err)
+		os.Exit(1)
+	}
+	// stopContext already cancelled the session; give it a bounded grace.
+	done := make(chan struct{})
+	go func() {
+		sessionWg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(defaultShutdownTimeout):
+		slog.Error("ingestion session did not stop within grace period")
 		os.Exit(1)
 	}
 }

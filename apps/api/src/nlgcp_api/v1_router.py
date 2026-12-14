@@ -16,13 +16,23 @@ import csv
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from nlgcp_rtcm_generation.registry import MessageFamilyRegistry
 
+from nlgcp_api.assets import (
+    B04_STATION_CATALOGUE,
+    DATASETS_DIR,
+    EXPERIMENTS_DIR,
+    IGS20_STATION_CATALOGUE,
+    SECURITY_FINDINGS_REGISTER,
+    AssetUnavailableError,
+    list_asset_jsons,
+    require_asset,
+)
 from nlgcp_api.config import settings
+from nlgcp_api.infrastructure import infrastructure_status
 
 _HISTORICAL_REPLAY_CLASSIFICATION = "HISTORICAL_REPLAY"
 _HISTORICAL_REPLAY_SAFETY_NOTICE = "HISTORICAL DATA REPLAY — NOT LIVE CORS"
@@ -116,10 +126,7 @@ _FALLBACK_HISTORICAL_DATASETS: tuple[dict[str, Any], ...] = (
     },
 )
 
-_REPO_ROOT = Path(__file__).resolve().parents[4]
-_B04_CATALOGUE_CSV = _REPO_ROOT / "docs/research/b04_station_coordinate_catalogue.csv"
-_IGS20_2024_CATALOGUE_CSV = _REPO_ROOT / "docs/research/igs20_2024_station_coordinate_catalogue.csv"
-_ARCHIVE_SECURITY_JSON = _REPO_ROOT / "research/archive/validation/security_findings_register.json"
+_ASSET_UNAVAILABLE_DETAIL = "Required API reference assets are unavailable"
 
 
 def _utc_now_iso() -> str:
@@ -134,6 +141,7 @@ class ControlPlaneState:
     event_bus: Any | None = None
     replay_orchestrator: Any | None = None
     processing_manager: Any | None = None
+    network_engine: Any | None = None
     phase14e_validation_summary: dict[str, Any] | None = None
     database_status: str = "UNKNOWN"
     nats_status: str = "UNKNOWN"
@@ -145,6 +153,17 @@ class ControlPlaneState:
             "admission_blocked_total": 0,
         }
     )
+    # WS3 supervised-runtime state (owned by nlgcp_api.runtime).
+    runtime_status: dict[str, Any] = field(
+        default_factory=lambda: {
+            "state": "NOT_ATTACHED",
+            "reason": "runtime attachment has not run",
+            "caster": "NOT_ATTACHED",
+            "replay": "NOT_ATTACHED",
+            "processing": "NOT_ATTACHED",
+            "control_enabled": False,
+        }
+    )
 
 
 control_plane_state = ControlPlaneState()
@@ -154,9 +173,8 @@ v1_router = APIRouter(prefix="/api/v1", tags=["v1-control-plane"])
 def _load_verified_station_catalogue() -> list[dict[str, Any]]:
     """Load station coordinate provenance honestly from verified 2011 B-04 & 2024 IGS20 CSVs."""
     stations_by_id: dict[str, dict[str, Any]] = {}
-    for catalogue_path in (_B04_CATALOGUE_CSV, _IGS20_2024_CATALOGUE_CSV):
-        if not catalogue_path.is_file():
-            continue
+    for asset_path in (B04_STATION_CATALOGUE, IGS20_STATION_CATALOGUE):
+        catalogue_path = require_asset(asset_path)
         with catalogue_path.open(encoding="utf-8") as handle:
             for row in csv.DictReader(handle):
                 sid = (row.get("station_id") or "").strip().upper()
@@ -189,17 +207,26 @@ def _load_verified_station_catalogue() -> list[dict[str, Any]]:
 
 
 def _open_security_finding_counts() -> dict[str, int]:
-    if not _ARCHIVE_SECURITY_JSON.is_file():
-        return {"open": 0, "total": 0}
+    security_path = require_asset(SECURITY_FINDINGS_REGISTER)
     try:
-        data = json.loads(_ARCHIVE_SECURITY_JSON.read_text(encoding="utf-8"))
-        findings = data.get("security_findings") or data.get("findings", [])
-        return {
-            "total": len(findings),
-            "open": sum(1 for f in findings if f.get("status") == "OPEN"),
-        }
-    except (OSError, ValueError):
-        return {"open": 0, "total": 0}
+        data = json.loads(security_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise AssetUnavailableError("security findings register is unreadable") from exc
+    if not isinstance(data, dict):
+        raise AssetUnavailableError("security findings register is not an object")
+    findings = data.get("security_findings")
+    if findings is None:
+        findings = data.get("findings")
+    if not isinstance(findings, list):
+        raise AssetUnavailableError("security findings register has no findings list")
+    return {
+        "total": len(findings),
+        "open": sum(
+            1
+            for finding in findings
+            if isinstance(finding, dict) and finding.get("status") == "OPEN"
+        ),
+    }
 
 
 @v1_router.get("/health/summary")
@@ -226,10 +253,54 @@ def health_summary() -> dict[str, Any]:
     }
 
 
+@v1_router.get("/stations/health")
+def stations_health() -> dict[str, Any]:
+    """Per-station health classification derived from the provenance catalogue.
+
+    The catalogue contains historical verified coordinate epochs only; there
+    is no live feed, so every station is honestly classified offline with
+    last-seen unavailable. Nothing here asserts reachability.
+    """
+    try:
+        catalogue = _load_verified_station_catalogue()
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
+    stations = []
+    for row in catalogue:
+        epochs = row.get("epochs") or []
+        stations.append(
+            {
+                "station_id": row["station_id"],
+                "classification": "HISTORICAL_ARCHIVE_OFFLINE",
+                "health": "UNAVAILABLE_NO_LIVE_FEED",
+                "live_stream_connected": False,
+                "last_seen_utc": None,
+                "data_freshness": "UNAVAILABLE",
+                "constellation_availability": "UNKNOWN_FROM_CATALOGUE",
+                "epoch_count": len(epochs),
+                "reference_frames": sorted(
+                    {str(e.get("reference_frame")) for e in epochs if e.get("reference_frame")}
+                ),
+                "truth_ready_any": any(bool(e.get("truth_ready")) for e in epochs),
+                "scientific_validity": row.get("scientific_validity"),
+            }
+        )
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "count": len(stations),
+        "live_cors_ingestion_status": "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
+        "stations": stations,
+        "operational_approved": False,
+    }
+
+
 @v1_router.get("/stations")
 def list_stations() -> dict[str, Any]:
     """2a. Read-only station provenance catalogue (never fabricates live CORS feeds)."""
-    stations = _load_verified_station_catalogue()
+    try:
+        stations = _load_verified_station_catalogue()
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
     return {
         "count": len(stations),
         "live_cors_ingestion_status": "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
@@ -241,7 +312,11 @@ def list_stations() -> dict[str, Any]:
 def get_station(station_id: str) -> dict[str, Any]:
     """2b. Detailed provenance record for one catalogued station."""
     target = station_id.strip().upper()
-    for row in _load_verified_station_catalogue():
+    try:
+        catalogue = _load_verified_station_catalogue()
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
+    for row in catalogue:
         if row["station_id"] == target:
             return row
     raise HTTPException(
@@ -352,23 +427,25 @@ def diagnostics_summary() -> dict[str, Any]:
             "RTCM_FRAME_HEALTH": "NO_FRAMES",
             "SCIENTIFIC_READINESS": "NOT_VALID_SYNTHETIC_TEST_ONLY",
         }
+    try:
+        security_counts = _open_security_finding_counts()
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
     return {
         "timestamp_utc": _utc_now_iso(),
         "control_plane_health": "HEALTHY",
         "caster_health": caster_health,
-        "security_findings_summary": _open_security_finding_counts(),
+        "security_findings_summary": security_counts,
     }
 
 
 @v1_router.get("/diagnostics/errors")
-def diagnostics_errors(limit: int = 50) -> dict[str, Any]:
+def diagnostics_errors(limit: int = Query(default=50, ge=1, le=200)) -> dict[str, Any]:
     """9. Redacted recent fault events from bounded caster diagnostics ring buffer."""
-    bounded_limit = max(1, min(limit, 200))
+    bounded_limit = limit
     caster = control_plane_state.attached_caster
     faults = (
-        caster.diagnostics.recent_faults_snapshot(limit=bounded_limit)
-        if caster is not None
-        else []
+        caster.diagnostics.recent_faults_snapshot(limit=bounded_limit) if caster is not None else []
     )
     return {
         "count": len(faults),
@@ -380,6 +457,10 @@ def diagnostics_errors(limit: int = 50) -> dict[str, Any]:
 @v1_router.get("/readiness/scientific")
 def scientific_readiness() -> dict[str, Any]:
     """10. Structured scientific and operational gate ledger (fail-closed)."""
+    try:
+        security_counts = _open_security_finding_counts()
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
     return {
         "timestamp_utc": _utc_now_iso(),
         "operational_approved": False,
@@ -396,7 +477,7 @@ def scientific_readiness() -> dict[str, Any]:
             "b05_causal_atmosphere": "INDEPENDENTLY_VALIDATED_RESEARCH_ONLY",
             "fixed_vrs_synthesis": "AUTHENTIC_DATA_VALIDATED_RESEARCH_ONLY_NOT_OPERATIONAL",
         },
-        "security_findings": _open_security_finding_counts(),
+        "security_findings": security_counts,
         "notice": (
             "Control-plane availability does NOT imply scientific positioning validity "
             "or operational RTK/NRTK service approval."
@@ -591,8 +672,7 @@ def phase14e_validation_status() -> dict[str, Any]:
         "timestamp_utc": _utc_now_iso(),
         "stream_source_classification": "CONTROLLED_HISTORICAL_REPLAY_NOT_LIVE_CORS",
         "safety_notice": (
-            "CONTROLLED HISTORICAL MULTI-GNSS REPLAY — RESEARCH VALIDATION ONLY "
-            "(NOT LIVE CORS)"
+            "CONTROLLED HISTORICAL MULTI-GNSS REPLAY — RESEARCH VALIDATION ONLY (NOT LIVE CORS)"
         ),
         "live_cors": False,
         "operational_approved": False,
@@ -618,11 +698,7 @@ def phase14e_validation_status() -> dict[str, Any]:
         if isinstance(edata, dict)
     }
     constellations = sorted(
-        {
-            c
-            for ed in exps_sanitized.values()
-            for c in ed.get("constellations_encoded", [])
-        }
+        {c for ed in exps_sanitized.values() for c in ed.get("constellations_encoded", [])}
     )
     has_roti = any(ed.get("rover_roti_status") == "AVAILABLE" for ed in exps_sanitized.values())
     has_dop = any(ed.get("rover_dop_gps_pdop_mean") is not None for ed in exps_sanitized.values())
@@ -637,3 +713,633 @@ def phase14e_validation_status() -> dict[str, Any]:
         "dop_status": "AVAILABLE" if has_dop else "UNAVAILABLE",
         "experiments": exps_sanitized,
     }
+
+
+# ---------------------------------------------------------------------------
+# 2026 Master Engineering Programme additions (read-only, fail-closed)
+# ---------------------------------------------------------------------------
+
+
+def _load_json_catalogue(directory: str) -> list[dict[str, Any]]:
+    """Load packaged archive JSON records, failing closed when absent."""
+    try:
+        paths = list_asset_jsons(directory)
+    except AssetUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
+    records: list[dict[str, Any]] = []
+    for path in paths:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
+        if isinstance(data, dict):
+            records.append(data)
+    return records
+
+
+@v1_router.get("/infrastructure/status")
+def infrastructure_status_endpoint() -> dict[str, Any]:
+    """14. Live read-only probes of PostgreSQL / NATS / Redis / Go ingestor."""
+    return {"timestamp_utc": _utc_now_iso(), **infrastructure_status()}
+
+
+_ARCHITECTURE_COMPONENTS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "gnss_constellation",
+        "name": "GNSS Satellites",
+        "technology": "GPS / GLONASS / Galileo signals",
+        "maturity": "EXTERNAL",
+        "validation": "NOT_APPLICABLE",
+        "dependencies": [],
+        "interface": "L-band signals received by station receivers",
+    },
+    {
+        "id": "reference_stations",
+        "name": "Reference Stations (NIGNET archive)",
+        "technology": "Archived RINEX 2.11 / 3.04 station observations",
+        "maturity": "ARCHIVE_ONLY",
+        "validation": "COORDINATES_VERIFIED_PPP_AR",
+        "dependencies": ["gnss_constellation"],
+        "interface": "RINEX observation files (external data root, immutable)",
+    },
+    {
+        "id": "go_ingestor",
+        "name": "GNSS Ingestor (Go)",
+        "technology": "Go HTTP health boundary + NTRIP client packages",
+        "maturity": "PARTIALLY_INTEGRATED",
+        "validation": "UNIT_TESTED_HEALTH_ONLY",
+        "dependencies": ["reference_stations"],
+        "interface": (
+            "HTTP /health /live /ready /status on 127.0.0.1:8081; "
+            "NTRIP client library not yet driven by a live loop"
+        ),
+    },
+    {
+        "id": "python_ingestion",
+        "name": "Recorded/Loopback RTCM Ingestion (Python)",
+        "technology": "B-09 Stage A recorded-stream ingestion",
+        "maturity": "INTEGRATED_LOOPBACK",
+        "validation": "TESTED_LOOPBACK",
+        "dependencies": ["reference_stations"],
+        "interface": (
+            "BoundedEventBus nlgcp.events.v1 (in-process); "
+            "external live access BLOCKED_EXTERNAL_ACCESS"
+        ),
+    },
+    {
+        "id": "gnss_qc",
+        "name": "Observation Quality Control",
+        "technology": "research/gnss_qc (Phase 4 profiles)",
+        "maturity": "IMPLEMENTED_RESEARCH",
+        "validation": "VALIDATED_ON_ARCHIVE",
+        "dependencies": ["reference_stations"],
+        "interface": "Library pipeline (ACCEPT/WARN profile results)",
+    },
+    {
+        "id": "gnss_processing",
+        "name": "GNSS Processing Engine (RTKLIB)",
+        "technology": "RTKLIB v2.4.2-p13 rnx2rtkp/convbin via correction-service",
+        "maturity": "INTEGRATED_RESEARCH",
+        "validation": "VALIDATED_PHASE14C_E",
+        "dependencies": ["gnss_qc"],
+        "interface": "GnssProcessingManager; GET /api/v1/processing/status (read-only)",
+    },
+    {
+        "id": "pride",
+        "name": "PRIDE PPP-AR (offline truth)",
+        "technology": "PRIDE PPP-AR 3.2.8 external processor",
+        "maturity": "EXTERNAL_VALIDATED",
+        "validation": "INDEPENDENT_TRUTH_B04",
+        "dependencies": [],
+        "interface": "Offline coordinate verification products; not a runtime service",
+    },
+    {
+        "id": "atmospheric",
+        "name": "Atmospheric / Spatial Modelling",
+        "technology": "research/atmospheric_spatial_model + causal B-05 filters",
+        "maturity": "IMPLEMENTED_RESEARCH",
+        "validation": "VALIDATED_RESEARCH_ONLY_BEST_ZERO",
+        "dependencies": ["gnss_processing"],
+        "interface": "Library; operational spatial default ZERO",
+    },
+    {
+        "id": "network_rtk",
+        "name": "Network RTK / Network IAR",
+        "technology": "research/network_rtk + 2-ZWD network IAR (research)",
+        "maturity": "PARTIALLY_IMPLEMENTED_RESEARCH",
+        "validation": "PILOT_VALIDATED_NOT_OPERATIONAL",
+        "dependencies": ["atmospheric"],
+        "interface": "Library; services/nrtk-engine C++ binary is a Phase 1 health shell only",
+    },
+    {
+        "id": "vrs",
+        "name": "VRS Generation (experimental)",
+        "technology": "research/vrs_generator incl. integer-preserving fixed-VRS",
+        "maturity": "EXPERIMENTAL",
+        "validation": "AUTHENTIC_DATA_VALIDATED_GEOMETRY_ONLY",
+        "dependencies": ["network_rtk"],
+        "interface": "Experimental RTCM via correction-service; operational mode VRS_GEOMETRY_ONLY",
+    },
+    {
+        "id": "hybrid_decision",
+        "name": "Hybrid Correction Decision",
+        "technology": "research/hybrid_decision_engine (Phase 8)",
+        "maturity": "IMPLEMENTED_RESEARCH",
+        "validation": "VALIDATED_FAIL_CLOSED",
+        "dependencies": ["atmospheric", "vrs"],
+        "interface": "Library decision records (mode/status/reason_code)",
+    },
+    {
+        "id": "rtcm_generation",
+        "name": "RTCM 3.2 Generation",
+        "technology": "research/rtcm_generation encoders (1005/1006/1020/1074/1084/1094)",
+        "maturity": "IMPLEMENTED",
+        "validation": "SYNTHETICALLY_VALIDATED_AND_ARCHIVE_DECODED",
+        "dependencies": ["hybrid_decision"],
+        "interface": "Encoder library + MessageFamilyRegistry; GET /api/v1/correction/rtcm/stats",
+    },
+    {
+        "id": "rtcm_replay",
+        "name": "Historical RTCM Replay",
+        "technology": "correction-service HistoricalReplayOrchestrator",
+        "maturity": "INTEGRATED_LOOPBACK",
+        "validation": "TESTED_LOOPBACK",
+        "dependencies": ["rtcm_generation"],
+        "interface": "GET /api/v1/replay/status (read-only); loopback caster mountpoints",
+    },
+    {
+        "id": "ntrip_caster",
+        "name": "NTRIP Caster (loopback only)",
+        "technology": "correction-service LocalNtripCaster",
+        "maturity": "INTEGRATED_LOOPBACK",
+        "validation": "TESTED_LOOPBACK_BYTE_EXACT",
+        "dependencies": ["rtcm_replay"],
+        "interface": "127.0.0.1 TCP NTRIP v1/v2; GET /api/v1/caster/* (read-only)",
+    },
+    {
+        "id": "software_rover",
+        "name": "Software Rover (RTKLIB)",
+        "technology": "RTKLIB rnx2rtkp + rtkrcv/str2str loopback",
+        "maturity": "VALIDATED_ARCHIVED_DATA",
+        "validation": "PHASE14D_E_56_RUNS_0_ESCAPES",
+        "dependencies": ["ntrip_caster"],
+        "interface": "Offline .pos solutions audited against PRIDE truth",
+    },
+    {
+        "id": "postgres",
+        "name": "PostgreSQL / PostGIS",
+        "technology": "Alembic migrations (4 revisions, 16 tables)",
+        "maturity": "SCHEMA_IMPLEMENTED_RUNTIME_OPTIONAL",
+        "validation": "MIGRATIONS_TESTED",
+        "dependencies": [],
+        "interface": (
+            "Station-metadata repository (psycopg) + /api/v1/infrastructure/status probe; "
+            "API catalogue is asset-backed by default"
+        ),
+    },
+    {
+        "id": "nats",
+        "name": "NATS JetStream",
+        "technology": "Compose nats:2.11 + nlgcp.events.v1 contracts",
+        "maturity": "PARTIALLY_INTEGRATED",
+        "validation": "CONTRACTS_AND_PROBE",
+        "dependencies": [],
+        "interface": (
+            "In-process BoundedEventBus by default; "
+            "wire INFO probe via /api/v1/infrastructure/status"
+        ),
+    },
+    {
+        "id": "redis",
+        "name": "Redis",
+        "technology": "Compose redis:8-alpine",
+        "maturity": "NOT_INTEGRATED",
+        "validation": "NONE",
+        "dependencies": [],
+        "interface": "Container + PING probe only; no application client wiring",
+    },
+    {
+        "id": "api",
+        "name": "Control-Plane API (FastAPI)",
+        "technology": "FastAPI read-only /api/v1",
+        "maturity": "INTEGRATED_READ_ONLY",
+        "validation": "TESTED_44_API_TESTS",
+        "dependencies": ["postgres", "nats", "redis", "go_ingestor"],
+        "interface": "HTTP JSON, loopback CORS; operational_approved=false on every payload",
+    },
+    {
+        "id": "mission_control",
+        "name": "Mission Control (Next.js)",
+        "technology": "Next.js Operations Centre",
+        "maturity": "INTEGRATED_READ_ONLY",
+        "validation": "TESTED_VITEST",
+        "dependencies": ["api"],
+        "interface": "Browser fetch to API base URL (127.0.0.1:8000 loopback fallback)",
+    },
+)
+
+
+@v1_router.get("/architecture")
+def architecture() -> dict[str, Any]:
+    """15. Actual (not aspirational) component inventory and data flows."""
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "components": [dict(c) for c in _ARCHITECTURE_COMPONENTS],
+        "flows": [
+            {
+                "from": "gnss_constellation",
+                "to": "reference_stations",
+                "label": "signals -> station receivers",
+            },
+            {
+                "from": "reference_stations",
+                "to": "go_ingestor",
+                "label": "configured CORS streams (disabled: BLOCKED_EXTERNAL_ACCESS)",
+            },
+            {
+                "from": "reference_stations",
+                "to": "python_ingestion",
+                "label": "recorded RTCM -> events (Stage A)",
+            },
+            {"from": "reference_stations", "to": "gnss_qc", "label": "RINEX observations"},
+            {"from": "gnss_qc", "to": "gnss_processing", "label": "QC-accepted sessions"},
+            {
+                "from": "gnss_processing",
+                "to": "atmospheric",
+                "label": "geometry / STEC / ZWD estimates",
+            },
+            {
+                "from": "atmospheric",
+                "to": "network_rtk",
+                "label": "spatial corrections (operational default ZERO)",
+            },
+            {"from": "network_rtk", "to": "vrs", "label": "network solution (experimental)"},
+            {"from": "vrs", "to": "hybrid_decision", "label": "candidate correction modes"},
+            {
+                "from": "hybrid_decision",
+                "to": "rtcm_generation",
+                "label": "approved research corrections only",
+            },
+            {"from": "rtcm_generation", "to": "rtcm_replay", "label": "RTCM streams"},
+            {"from": "rtcm_replay", "to": "ntrip_caster", "label": "loopback NTRIP mountpoints"},
+            {
+                "from": "ntrip_caster",
+                "to": "software_rover",
+                "label": "correction consumption (loopback)",
+            },
+            {"from": "pride", "to": "software_rover", "label": "independent truth coordinates"},
+            {"from": "api", "to": "mission_control", "label": "read-only JSON telemetry"},
+        ],
+        "operational_approved": False,
+        "note": (
+            "Maturity labels describe the repository as audited in 2026; "
+            "planned/future components are not listed as implemented."
+        ),
+    }
+
+
+@v1_router.get("/experiments")
+def list_experiments() -> dict[str, Any]:
+    """16. Research-archive experiment catalogue (B-00 provenance records)."""
+    records = _load_json_catalogue(EXPERIMENTS_DIR)
+    experiments = [
+        {
+            "experiment_id": r.get("experiment_id"),
+            "title": r.get("title"),
+            "milestone": r.get("milestone"),
+            "status": r.get("status"),
+            "data_classification": r.get("data_classification"),
+            "datasets": r.get("datasets") or [],
+            "validation_highest_level": (r.get("validation") or {}).get("highest_level"),
+            "reproducibility_status": (r.get("reproducibility") or {}).get("status"),
+            "summary_results": (r.get("summary_results") or "")[:400] or None,
+        }
+        for r in records
+    ]
+    experiments.sort(key=lambda e: str(e.get("experiment_id")))
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "count": len(experiments),
+        "experiments": experiments,
+        "operational_approved": False,
+    }
+
+
+@v1_router.get("/datasets")
+def list_datasets() -> dict[str, Any]:
+    """17. Research-archive dataset catalogue (B-00 provenance records)."""
+    records = _load_json_catalogue(DATASETS_DIR)
+    datasets = [
+        {
+            "dataset_id": r.get("dataset_id"),
+            "name": r.get("name"),
+            "dataset_type": r.get("dataset_type"),
+            "source_classification": r.get("source_classification"),
+            "source_provider": r.get("source_provider"),
+            "immutable_source": r.get("immutable_source"),
+            "integrity_sha256": (r.get("integrity") or {}).get("sha256"),
+            "availability": (r.get("registration") or {}).get("availability")
+            or (r.get("integrity") or {}).get("status"),
+        }
+        for r in records
+    ]
+    datasets.sort(key=lambda d: str(d.get("dataset_id")))
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "count": len(datasets),
+        "datasets": datasets,
+        "operational_approved": False,
+    }
+
+
+@v1_router.get("/replay/datasets")
+def replay_datasets() -> dict[str, Any]:
+    """18. Replayable historical RTCM datasets (never live CORS)."""
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is not None:
+        snap = dict(orchestrator.status_snapshot())
+        return {
+            "timestamp_utc": _utc_now_iso(),
+            "attached": True,
+            "datasets": snap.get("available_datasets") or [],
+            "safety_notice": _HISTORICAL_REPLAY_SAFETY_NOTICE,
+            "operational_approved": False,
+        }
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "attached": False,
+        "datasets": [dict(d) for d in _FALLBACK_HISTORICAL_DATASETS],
+        "safety_notice": _HISTORICAL_REPLAY_SAFETY_NOTICE,
+        "operational_approved": False,
+    }
+
+
+@v1_router.get("/processing/datasets")
+def processing_datasets() -> dict[str, Any]:
+    """19. Raw historical GNSS datasets usable by the processing manager."""
+    manager = control_plane_state.processing_manager
+    if manager is not None:
+        snap = dict(manager.status_snapshot())
+        return {
+            "timestamp_utc": _utc_now_iso(),
+            "attached": True,
+            "datasets": snap.get("available_datasets") or [],
+            "safety_notice": _GNSS_PROCESSING_SAFETY_NOTICE,
+            "operational_approved": False,
+        }
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "attached": False,
+        "datasets": [dict(d) for d in _FALLBACK_RAW_GNSS_DATASETS],
+        "safety_notice": _GNSS_PROCESSING_SAFETY_NOTICE,
+        "operational_approved": False,
+    }
+
+
+@v1_router.get("/validation/rover/status")
+def rover_validation_status() -> dict[str, Any]:
+    """20. Software-rover evidence ledger (archived runs; no live rover)."""
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "software_rover": {
+            "status": "VALIDATED_ON_ARCHIVED_DATA",
+            "engine": "RTKLIB v2.4.2-p13 rnx2rtkp (pinned), plus str2str/rtkrcv loopback",
+            "evidence_run": "phase14e-20261204T054439Z-ad9d64",
+            "full_day_runs": 56,
+            "guard_accepted_fix_epochs": 24750,
+            "false_fix_escapes": 0,
+            "phase14d_regression_parity_h_mm": {"static": 2.52, "kinematic": 5.31},
+            "classification": "RESEARCH_VALIDATION_ONLY",
+        },
+        "physical_rover": {
+            "status": "BLOCKED_HARDWARE_ACCESS",
+            "validation": "NOT_PERFORMED",
+        },
+        "live_cors": False,
+        "operational_approved": False,
+        "operational_classification": "FORBIDDEN",
+        "notice": (
+            "Software-rover results on archived Nigerian data are not physical "
+            "field validation and carry no operational accuracy claim."
+        ),
+    }
+
+
+@v1_router.get("/security/findings")
+def security_findings() -> dict[str, Any]:
+    """21. Security register as-recorded (MC-07; statuses are never altered here)."""
+    try:
+        path = require_asset(SECURITY_FINDINGS_REGISTER)
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (AssetUnavailableError, OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL) from exc
+    findings_raw = data.get("security_findings") if isinstance(data, dict) else None
+    if not isinstance(findings_raw, list):
+        raise HTTPException(status_code=503, detail=_ASSET_UNAVAILABLE_DETAIL)
+    findings = []
+    for f in findings_raw:
+        if not isinstance(f, dict):
+            continue
+        findings.append(
+            {
+                "security_id": f.get("security_id"),
+                "severity": f.get("severity"),
+                "area": f.get("area"),
+                "status": f.get("status"),
+                "summary": f.get("summary"),
+                "blocks_non_loopback_deployment": f.get("blocks_non_loopback_deployment"),
+                "current_lab_mitigation": f.get("current_lab_mitigation"),
+            }
+        )
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "audit_date": data.get("audit_date") if isinstance(data, dict) else None,
+        "count": len(findings),
+        "open_count": sum(1 for f in findings if f.get("status") == "OPEN"),
+        "findings": findings,
+        "operational_approved": False,
+        "operational_classification": "FORBIDDEN",
+        "note": (
+            "Register reproduced as recorded; Mission Control never closes or downgrades a finding."
+        ),
+    }
+
+
+# --- WS3 supervised runtime + gated control (lab only) ---------------------
+
+def _control_gate_or_403(authorization: str | None) -> None:
+    from nlgcp_api.runtime import supervisor
+
+    allowed, reason = supervisor.control_gate(authorization)
+    if allowed:
+        return
+    status = 403 if reason in ("CONTROL_DISABLED", "CONTROL_TOKEN_NOT_CONFIGURED") else 401
+    raise HTTPException(status_code=status, detail=reason)
+
+
+@v1_router.get("/runtime/status")
+def runtime_status() -> dict[str, Any]:
+    """22. Supervised runtime attachment state (truthful; never fabricated)."""
+    status = dict(control_plane_state.runtime_status)
+    # Reflect live attachment even if a test/script attached managers directly.
+    if control_plane_state.replay_orchestrator is not None:
+        status["replay"] = "ATTACHED"
+        status["caster"] = "ATTACHED"
+        if status.get("state") == "NOT_ATTACHED":
+            status["state"] = "AVAILABLE"
+            status["reason"] = "managers attached by host process"
+    if control_plane_state.processing_manager is not None:
+        status["processing"] = "ATTACHED"
+    status.setdefault("control_enabled", False)
+    status["operational_approved"] = False
+    status["operational_classification"] = "FORBIDDEN"
+    return {"timestamp_utc": _utc_now_iso(), **status}
+
+
+@v1_router.post("/replay/start")
+async def replay_start(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """23. Start a supervised historical replay (gated; disabled by default)."""
+    _control_gate_or_403(authorization)
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is None:
+        raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    dataset_id = body.get("dataset_id") or None
+    speed = body.get("speed")
+    try:
+        snapshot = orchestrator.start(
+            dataset_id=str(dataset_id) if dataset_id else None,
+            speed=float(speed) if speed is not None else None,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    return {"accepted": True, "replay": snapshot, "operational_approved": False}
+
+
+@v1_router.post("/replay/pause")
+def replay_pause(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """24. Pause the supervised replay (gated)."""
+    _control_gate_or_403(authorization)
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is None:
+        raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
+    try:
+        snapshot = orchestrator.pause()
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    return {"accepted": True, "replay": snapshot, "operational_approved": False}
+
+
+@v1_router.post("/replay/resume")
+def replay_resume(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """25. Resume the supervised replay (gated)."""
+    _control_gate_or_403(authorization)
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is None:
+        raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
+    try:
+        snapshot = orchestrator.resume()
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    return {"accepted": True, "replay": snapshot, "operational_approved": False}
+
+
+@v1_router.post("/replay/stop")
+def replay_stop(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """26. Stop the supervised replay (gated)."""
+    _control_gate_or_403(authorization)
+    orchestrator = control_plane_state.replay_orchestrator
+    if orchestrator is None:
+        raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
+    try:
+        snapshot = orchestrator.stop(timeout_s=5.0)
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    return {"accepted": True, "replay": snapshot, "operational_approved": False}
+
+
+@v1_router.post("/processing/run")
+async def processing_run(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """27. Start a supervised processing run on the worker thread (gated)."""
+    _control_gate_or_403(authorization)
+    manager = control_plane_state.processing_manager
+    if manager is None:
+        raise HTTPException(status_code=409, detail="PROCESSING_NOT_ATTACHED")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="JSON body required") from None
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="JSON object required")
+    from nlgcp_correction_service.gnss_processing import GnssProcessingConfig
+
+    try:
+        config = GnssProcessingConfig(
+            dataset_id=str(body.get("dataset_id") or ""),
+            output_dir=str(body.get("output_dir") or ""),
+            reference_station_id=body.get("reference_station_id"),
+            secondary_station_id=body.get("secondary_station_id"),
+            max_epochs=body.get("max_epochs", 60),
+            publish_to_caster=bool(body.get("publish_to_caster", False)),
+        )
+        config.validate()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=type(exc).__name__) from exc
+    from nlgcp_api.runtime import supervisor
+
+    result = supervisor.start_processing_run(config)
+    if not result["accepted"]:
+        raise HTTPException(status_code=409, detail=result["reason"])
+    return {
+        **result,
+        "dataset_id": config.dataset_id,
+        "operational_approved": False,
+    }
+
+
+@v1_router.get("/network/status")
+def network_status() -> dict[str, Any]:
+    """28. WS5 rover-aware network engine state (read-only; no rover session yet)."""
+    engine = control_plane_state.network_engine
+    base: dict[str, Any] = {
+        "timestamp_utc": _utc_now_iso(),
+        "operational_approved": False,
+        "operational_classification": "FORBIDDEN",
+        "classification": "RESEARCH_VALIDATION_ONLY",
+    }
+    if engine is None:
+        return {
+            **base,
+            "attached": False,
+            "status": "NOT_ATTACHED",
+            "reason": (
+                control_plane_state.runtime_status.get("network_reason")
+                or "engine not attached"
+            ),
+        }
+    cfg = engine._config  # same process; read-only reporting below
+    return {
+        **base,
+        "attached": True,
+        "status": "ATTACHED",
+        "mode": cfg.mode,
+        "allow_experimental": bool(cfg.allow_experimental),
+        "spatial_method": cfg.spatial_method,
+        "catalogue_stations": len(engine._stations),
+        "observed_stations": len(engine.station_statuses(now_utc=_now())),
+    }
+
+
+def _now() -> Any:
+    from datetime import datetime
+
+    return datetime.now(UTC)

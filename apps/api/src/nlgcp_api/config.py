@@ -28,6 +28,21 @@ class Settings(BaseSettings):
 
     service_name: str = "nlgcp-api"
     data_root: Path | None = None
+    api_assets_root: Path | None = None
+    # Dependency URLs (may contain credentials; never returned by the API).
+    database_url: str | None = None
+    nats_url: str | None = None
+    redis_url: str | None = None
+    ingestor_url: str | None = None
+    # Comma-separated extra CORS origins for a private staging deployment
+    # behind a reverse proxy. Loopback dashboard origins are always allowed.
+    cors_origins: str | None = None
+    log_level: str = "INFO"
+    # WS3 supervised-runtime control gate (lab only; hardened in WS6).
+    # Control POSTs require BOTH enabled=true AND a bearer token.
+    control_enabled: bool = False
+    control_token: str | None = None
+    replay_speed: float = 100.0
 
 
 def resolve_data_root(settings: Settings) -> Path:

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling==1.28.0"] # WS2 pinned (upstream resolver drift)
+build-backend = "hatchling.build"
+
+[project]
+name = "nlgcp-api"
+version = "0.1.0"
+description = "NLGCP read-only control-plane API container distribution"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.141.1",
+  "pydantic-settings==2.15.0",
+  "uvicorn[standard]==0.52.4",
+  "numpy==2.5.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+  "src/nlgcp_api",
+  "src/nlgcp_rtcm_generation",
+  "src/nlgcp_rtcm_replay",
+  "src/nlgcp_correction_service",
+  "src/nlgcp_atmospheric_model",
+  "src/nlgcp_gnss_qc",
+  "src/nlgcp_single_base",
+  "src/nlgcp_vrs",
+  "src/nlgcp_ntrip_ingest",
+  "src/nlgcp_hybrid_decision",
+]
+exclude = [
+  "**/__pycache__/**",
+  "**/*.pyc",
+]

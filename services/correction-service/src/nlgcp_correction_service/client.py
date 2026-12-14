@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import socket
+import ssl
 import threading
 import time
 from collections.abc import Callable
@@ -90,6 +91,25 @@ def _read_http_head(
         buf.extend(chunk)
 
 
+def _wrap_client_tls(sock: socket.socket, config: ClientConfig) -> socket.socket:
+    """WS6: wrap a connected socket in TLS when configured (fail-closed).
+
+    Verification is on by default; ``tls_insecure_skip_verify`` is an
+    explicit diagnostic opt-in only and is never the default.
+    """
+    if not config.use_tls:
+        return sock
+    if config.tls_insecure_skip_verify:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    elif config.tls_ca_file:
+        ctx = ssl.create_default_context(cafile=config.tls_ca_file)
+    else:
+        ctx = ssl.create_default_context()
+    return ctx.wrap_socket(sock, server_hostname=config.host)
+
+
 class LocalNtripClient:
     """Loopback-only authenticated NTRIP client with bounded reconnection."""
 
@@ -115,6 +135,7 @@ class LocalNtripClient:
         sock = socket.create_connection(
             (self.config.host, self.config.port), timeout=self.config.connect_timeout_s
         )
+        sock = _wrap_client_tls(sock, self.config)
         try:
             sock.settimeout(self.config.read_timeout_s)
             sock.sendall(_build_client_request(self.config, path="/"))
@@ -134,11 +155,16 @@ class LocalNtripClient:
                 sock.close()
         split = split_head(bytes(raw), max_header_bytes=self.config.max_header_bytes)
         if split is None:
+            # SEC-12: malformed sourcetable responses are recorded errors,
+            # never silent empty results.
+            self.diagnostics.record_error("malformed_sourcetable_response")
             return (None, "")
         head, body = split
         status_line, _ = parse_head(head)
         parts = status_line.split()
         code = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else None
+        if code is None:
+            self.diagnostics.record_error("malformed_sourcetable_status_line")
         return (code, body.decode("utf-8", errors="replace"))
 
     def receive_frames(
@@ -276,6 +302,7 @@ class LocalNtripClient:
                 (self.config.host, self.config.port),
                 timeout=self.config.connect_timeout_s,
             )
+            sock = _wrap_client_tls(sock, self.config)
             sock.settimeout(self.config.read_timeout_s)
             sock.sendall(_build_client_request(self.config, path=self.config.mountpoint))
             split = _read_http_head(sock, max_header_bytes=self.config.max_header_bytes)
