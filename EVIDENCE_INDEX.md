@@ -1,6 +1,104 @@
 # Evidence Index
+## Master Engineering Programme WS1–WS7 — Close (2026-12-14)
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS1–WS7 programme + final regression | Sequential workstreams 1–7 (WS7 blocked-readiness); final full regression on frozen worktree | `research/sprint-2026/PHASE_{00D,02,03,04,05,06,07}_*.md`; `runbooks/PHYSICAL_ROVER_VALIDATION.md` | Python 984 passed/1 skipped + container 1 passed; Go PASS; Vitest 68/68; Ruff/mypy(320) clean; Compose renders PASS; `git diff --check` 0; HEAD unchanged, nothing staged |
+
+## Workstream 7 / Phase 07 — Physical Rover Validation: BLOCKED (2026-12-14)
+
+No field activity performed; no hardware evidence fabricated. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS7 readiness + absence verification | Hardware/control/experiment/evidence package; verified absence of receiver logs, occupations, field directory | `runbooks/PHYSICAL_ROVER_VALIDATION.md`; `research/sprint-2026/PHASE_07_PHYSICAL_ROVER_VALIDATION.md`; searches in report §2 | BLOCKED / NOT MET: field criteria unmet pending hardware+control+window (unblock list §4) |
+
+## Workstream 6 / Phase 06 — Distribution and Security (2026-12-14)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed). All tests loopback ephemeral. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS6 TLS + hashed creds + ACL | TLS caster/client, PBKDF2 store + rotation, mountpoint ACLs, snapshot tls flag | `services/correction-service/src/nlgcp_correction_service/{auth,config,caster,client}.py`; `tests/test_security_hardening.py` (8 passed) | PASS (loopback scope; WAN unmeasured) |
+| 2026-12-14 | WS6 register disposition | 7 findings RESOLVED_VERIFIED with evidence/residual risk; 5 mitigations updated; counts propagated | `research/archive/validation/security_findings_register.json`; API tests (open 6) | PASS: 6 OPEN / 7 RESOLVED / 1 LAB_CONTROL; Ruff/mypy clean |
+
+## Workstream 5 / Phase 05 — Network RTK Engine (2026-12-14)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed). No algorithm file modified. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS5 engine layer + supervision | Rover intake/GGA, hull+subset decisions, freshness/station-loss streaming, archived provider, runtime attach + /network/status | `services/correction-service/src/nlgcp_correction_service/network_engine.py`; `apps/api/src/nlgcp_api/{runtime,v1_router}.py` | PASS: API 65 passed; live /network/status ATTACHED GEOMETRY_ONLY 13 stations |
+| 2026-12-14 | WS5 decision + archived validation | Interior/exterior/stale/loss gates on verified coords; archived provider small-window pass-through (FLOAT_ONLY, frames=0, nothing fabricated) | `services/correction-service/tests/test_network_engine.py` (8 passed); `research/sprint-2026/PHASE_05_NETWORK_RTK_ENGINE.md` §3 | PASS (no new accuracy claim; Phase 14D/E + Fixed-VRS evidence cited at original scope) |
+
+## Workstream 4 / Phase 04 — GNSS Ingestion (2026-12-14)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed). No live source contacted. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS4 Go session + recorded/live ingestion | SessionRunner (recorded + live), recorded config mode, health ingestion metrics, main lifecycle wiring, compose env pass-through | `services/gnss-ingestor/internal/ntrip/{session,config}.go`, `internal/health/health.go`, `cmd/ingestor/main.go`, `internal/ntrip/session_test.go`; `compose.yml`, `infrastructure/deployment/compose.deploy.yml` | PASS: go vet/test PASS (recorded 3-frame, live fake-caster 3-frame, auth-terminal 1 attempt) |
+| 2026-12-14 | WS4 epoch sync + monitoring | EpochSynchroniser gap/dup/OOO/discontinuity accounting, common_epochs, StationMonitor freshness semantics | `services/correction-service/src/nlgcp_correction_service/epoch_sync.py`; `tests/test_epoch_sync.py` | PASS: 3 tests, Ruff/mypy clean |
+| 2026-12-14 | WS4 live binary recorded E2E | Built ingestor on authentic 2024 PHRI exp-VRS recording (31 fr): COMPLETED 31/31 CRC-ok {1005:1,1074:30}, /ready 200, SIGTERM exit 0 | Session log + /status snapshot in `research/sprint-2026/PHASE_04_GNSS_INGESTION.md` §3 | PASS (live CORS remains BLOCKED_EXTERNAL_ACCESS — no authorised source) |
+
+## Workstream 3 / Phase 03 — Backend Integration (2026-12-14)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed). `OPERATIONAL_APPROVED = FORBIDDEN`; control disabled by default in both compose files.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-14 | WS3 supervised runtime + gated control | Lifespan attach/detach (caster+replay, processing-if-RTKLIB), control gate, /runtime/status + 5 POSTs, API image closure (+numpy), MC runtime panel | `apps/api/src/nlgcp_api/{runtime,main,config,v1_router}.py`; `apps/api/{pyproject.toml,Dockerfile}`; `.dockerignore`; `apps/web/components/views/HistoricalReplayView.tsx`; `apps/api/tests/test_runtime_control.py` | PASS: API 57 passed; gate 403/403/401/409 matrix tested |
+| 2026-12-14 | WS3 recorded-stream E2E (container + host) | Container: attached DEGRADED-honest, 401 unauth, token replay COMPLETED 31/31 CRC0 + pause/resume/stop. Host: AVAILABLE, gated processing run COMPLETED with manifest/16-frame bundle | Container run logs (session); processing manifest `config_sha256 94ad30b1…` (session scratch copy); `research/sprint-2026/PHASE_03_BACKEND_INTEGRATION.md` §6 | PASS (processing in-container DEGRADED by missing RTKLIB binary — documented limitation) |
+
+## Workstream 2 / Phase 02 — Application Stabilisation (2026-12-12)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed/pushed). `.env` not read; dummy secrets only in `/tmp` for staging verification, stack torn down. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-12 | WS2 fixes (build/staging/frontend/probe/test) | Pinned hatchling build (API build had broken on upstream resolver drift); standalone staging compose (unpublished data services, auth Redis+healthcheck, pinned images); web ARG declaration; Redis AUTH probe; container-test 24-path + guard exemption; gitignore template exception; all bases digest-pinned | `apps/api/Dockerfile`, `apps/web/Dockerfile`, `services/gnss-ingestor/Dockerfile`, `compose.yml`, `infrastructure/deployment/compose.deploy.yml`, `scripts/deploy.sh`, `runbooks/CONTABO_DEPLOYMENT.md`, `.gitignore`, `apps/api/src/nlgcp_api/infrastructure.py`, `tests/container/test_api_container.py` | PASS / OBSERVED: staging render only NGINX publishes; redis unauth NOAUTH/auth PONG; scanner unavailable locally (SEC-10 OPEN, WS6) |
+| 2026-12-12 | WS2 reproducible tests | Go vet/test/gofmt; API 51; full Python 959/1skip RTKLIB_SOURCE; rtkrcv soak 10/10; Vitest 68 + lint/tsc; Ruff/mypy 313 clean; CTest 1/1; container contract 1; Docker builds api/web/ingestor | Session logs (`/tmp/opencode/ws2-logs/` at run time); `research/sprint-2026/PHASE_02_APPLICATION_STABILISATION.md` §5 | PASS: all reproduced fresh (Master-session claims confirmed; container test needed 15→24 + guard fix) |
+| 2026-12-12 | WS2 runtime matrix | Minimal api+web (24/24 GET 200, 404 unknown); full lab probes (nats/redis/ingestor CONNECTED, postgres driver-unavailable); ingestor /ready 503; 17 web routes + Chromium DOM; restart/kill/manual-recover; staging NGINX loopback E2E then clean teardown | Compose ps/probe/route/browser evidence in `PHASE_02…` §6 | PASS WITH DOCUMENTED LIMITATIONS: dump-dom (not full CDP screenshots); npm transient failure on first staging build (retry PASS); `restart: no` retained |
+
+## Workstream 1 / Phase 00D — Preservation and Baseline Freeze (2026-12-12)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; 6 ahead / 0 behind; nothing staged/committed/pushed). `.env` not read; no raw data, Phase 14D/E records, manuscripts, claim/security registers, or protected refs modified. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-12 | WS1 preservation audit + concurrent reconciliation | Full inventory: 28 tracked modifications, all untracked groups (02A packaging, MC-2.0, deployment prep, sprint reports incl. MC-01/02 + Master Execution + Reality Assessment, station monitor, container tests, rtkrcv artefacts/locks), 13 worktrees intact, 0 stashes, no merge/rebase state; concurrent same-day session (17:35–17:57) reconciled and preserved | `git status/log/diff`, `git worktree list`, `git stash list`; `research/sprint-2026/NLGCP_MASTER_ENGINEERING_EXECUTION_REPORT.md`, `MC_01…`, `MC_02…`; `PHASE_00D…` §2/§4 | PASS / OBSERVED: nothing deleted/overwritten except §5 fix; HEAD/refs unchanged |
+| 2026-12-12 | WS1 Compose regression | Root-caused base `depends_on: service_healthy` contradiction (probe-session coupling vs Phase 02B api+web-alone topology + own comment) and removed it, retaining fail-closed probe URLs; rendered base + deploy configs and found staging `!override []` ports ineffective on Compose v2.5.0 + staging Redis password/healthcheck mismatch (documented, WS2/WS6-owned) | `compose.yml` diff; `docker compose config --quiet` exit 0 (base + override, dummy `/tmp` data root/env); rendered JSON `api.depends_on=None`, ports still published under override, redis `requirepass` + unauthenticated ping | PASS WITH DOCUMENTED STAGING FLAWS: base regression FIXED; staging override NOT deployment-ready on this toolchain |
+| 2026-12-12 | WS1 baseline freeze | Froze working/broken services, test status ([P] Master: Python 958/1skip/contract-fixed, Ruff/mypy 313 clean, Vitest 68, Go/CTest pass — WS2 to reproduce), security (14 findings, 13 OPEN, SEC-14 lab control), blockers; WS1 exit criteria met, WS2 authorised next (only) | `research/sprint-2026/PHASE_00D_WORKTREE_PRESERVATION_AND_BASELINE_FREEZE.md` | COMPLETE |
+
+## 2026 Master Engineering Programme + Mission Control 2.0 (2026-12-12)
+
+Executed on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267` (unchanged; nothing staged/committed/pushed). No raw data, Phase 14D/E records, manuscripts, protected refs, or security register modified. `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-12 | Master Programme Phases 1–6, 11–13 (API, probes, stations, rover, security fixes, deployment prep) | 9 new GET endpoints (24 paths); live infrastructure probes; station-health + monitor script; Go readiness fix; rtkrcv PTY fix; SEC-08/SEC-12 fixes; nrtk-engine honest status; Contabo staging artefacts | `apps/api/src/nlgcp_api/{main,config,assets,infrastructure,v1_router}.py`; `apps/api/tests/test_master_programme_api.py`; `services/gnss-ingestor/internal/health/health.go`; `services/correction-service/src/nlgcp_correction_service/realtime_streaming.py`; `infrastructure/deployment/*`; `runbooks/CONTABO_DEPLOYMENT.md`; `research/sprint-2026/NLGCP_MASTER_ENGINEERING_EXECUTION_REPORT.md` | PASS / OBSERVED: probes CONNECTED vs live Compose PostgreSQL/NATS/Redis; rtkrcv test 3/3; Python suite 958 passed/1 skipped (+1 intentional contract update); Ruff + strict mypy (313) clean; Go/C++ tests pass; deployment NOT executed |
+| 2026-12-12 | Mission Control 2.0 (MC-01–08) | Monochrome token redesign, 7-workspace nav (legacy routes preserved), Infrastructure/Security workspaces, Overview status/capability panels, replay/experiment/rover/architecture wiring, Phase 14E in UI | `apps/web/app/style.css`; `apps/web/components/shell/{nav-config,NavIcon}.tsx`; `apps/web/components/views/{InfrastructureView,SecurityView,HistoricalReplayView,ExperimentsView,SoftwareRoverView,ArchitectureView}.tsx`; `apps/web/components/overview/{PlatformStatusPanel,CapabilityOverviewPanel}.tsx`; `research/sprint-2026/MC_01_MISSION_CONTROL_AUDIT.md`; `MC_02_MISSION_CONTROL_REDEVELOPMENT_REPORT.md` | PASS / OBSERVED: Vitest 13 files/68 tests; ESLint + typecheck clean; Next.js build PASS (25 routes); standalone SSR 200 on all workspace routes; no fake jobs/metrics (execution PENDING BACKEND INTEGRATION) |
+
 
 Only observed results belong here. Commands are reproducible from the repository root.
+
+## Phase 02B — Container Runtime Verification (2026-12-11)
+
+Independent Docker Compose runtime verification on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267`; no staging, commit, push, code/config change, raw-data change, or operational relaxation. The stack used isolated `NLGCP_DATA_ROOT=/tmp/opencode/phase02b-data` and an empty env file; `.env` was not read. All selected services were loopback-published only. `OPERATIONAL_APPROVED = FORBIDDEN` and the `127.0.0.1` boundary remain intact.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-11 | Phase 02B (Compose build, startup, API and frontend runtime) | No-cache Compose build and startup of only `api` and `web`; API health/OpenAPI/15-route sweep; frontend 20-route and static-asset sweep; browser CDP dashboard integration; image/container metadata and health logs | `compose.yml`; `apps/api/Dockerfile`; `apps/web/Dockerfile`; `apps/web/lib/api/config.ts`; `/tmp/opencode/phase02b-build-nocache.log`; `/tmp/opencode/phase02b-image-ids.log`; `/tmp/opencode/phase02b-api-routes.txt`; `/tmp/opencode/phase02b-openapi-routes-final.txt`; `/tmp/opencode/phase02b-web-routes.txt`; `/tmp/opencode/phase02b-browser-cdp.log`; `/tmp/opencode/phase02b-browser-cdp.json` | PASS / OBSERVED: API `62,847,131 B` (`sha256:e465df77…`) and web `71,816,870 B` (`sha256:04a4328d…`) built; both healthy on loopback (`127.0.0.1:8000`, `127.0.0.1:3000`); API `/health` `200`, OpenAPI `path_count=15`, all 15 GETs `200`, unknown station `404`, station count `13`, security `{total: 14, open: 13}`, `operational_approved=false`; frontend 20 routes `200`, safety markers and static assets pass; dashboard browser `13/13` API responses `200`, zero runtime exceptions, only `/favicon.ico` `404` |
+| 2026-12-11 | Phase 02B (Restart, failure, recovery, network, regression and report) | Manual API/web restarts; controlled API stop and forced kill; browser offline/recovery checks; loopback and CORS inspection; relevant API/container/frontend regressions; clean Compose shutdown; final worktree/report evidence | `/tmp/opencode/phase02b-restart-{api,web}.log`; `/tmp/opencode/phase02b-stop-api.log`; `/tmp/opencode/phase02b-kill-api.log`; `/tmp/opencode/phase02b-browser-api-down.{log,json}`; `/tmp/opencode/phase02b-browser-recovered.{log,json}`; `/tmp/opencode/phase02b-network-inspect.log`; `/tmp/opencode/phase02b-pytest-api.log`; `/tmp/opencode/phase02b-container-test.log`; `/tmp/opencode/phase02b-web-tests.log`; `research/sprint-2026/PHASE_02B_CONTAINER_RUNTIME_VERIFICATION.md` (`541` lines, SHA-256 `08da19d674727fe4b42f3256805641d45a0bc4a4c1dc8a9a493e48770ac76473`) | PASS WITH DOCUMENTED LIMITATIONS: manual restarts recover; forced API kill remains exited (`137`, `restart=no`) until manual start; web stays healthy and `/dashboard` `200` with API down; browser shows `CONTROL PLANE OFFLINE` / `API UNAVAILABLE`, `26` connection-refused retries, zero fabricated telemetry, then recovers to `API 13/13`; host listeners only loopback; API `44 passed in 47.42s`; container `1 passed in 23.48s`; frontend lint/typecheck pass; Vitest `12` files / `66/66`; clean `docker compose down` exit `0`; full suite `945/945` unreproduced; no automatic restart, no digest pinning/scanner, and no server-side container API path |
+
+## Phase 02A — FastAPI Container Stabilisation (2026-12-11)
+
+Container repair on `phase14/multignss-realtime-ntrip-validation` at HEAD `8669f2268bf0567f00115d82ffaade1ef0ba3267`; no staging, commit, or push. The pre-fix image failed with `ModuleNotFoundError: No module named 'nlgcp_rtcm_generation'`. Final image is self-contained with pinned dependencies, the complete RTCM import closure, and only authoritative read-only assets. `OPERATIONAL_APPROVED = FORBIDDEN`, loopback boundary preserved; no raw GNSS data, scientific results, Phase 14E records, protected refs, or algorithms changed.
+
+| Date | Phase | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-11 | Phase 02A (API packaging, assets, container smoke & CI) | Dedicated `nlgcp-api` wheel (`nlgcp_api` + `nlgcp_rtcm_generation` + `nlgcp_rtcm_replay`), 20-package pinned lock, multi-stage offline wheelhouse, allowlisted `.dockerignore`, fail-closed `NLGCP_API_ASSETS_ROOT` resolution, 7 API tests plus opt-in Docker smoke test, and `api-container` CI job | `apps/api/{pyproject.toml,requirements.lock,Dockerfile}`; `apps/api/src/nlgcp_api/{assets,config,v1_router}.py`; `apps/api/tests/{test_assets,test_container_contract}.py`; `tests/container/test_api_container.py`; `.github/workflows/ci.yml`; `research/sprint-2026/PHASE_02A_API_CONTAINER_STABILISATION.md` | PASS / OBSERVED: final image `nlgcp-api-phase02a-local` (`sha256:7c369e79819c…`, `62,847,881 B`, Python `3.12.16`, UID/GID `65532`) passed read-only loopback smoke (`15` paths, all GETs `200`, stations `13`, security `{total: 14, open: 13}`, unknown `404`, POST `405`, `operational_approved=false`); API tests `44 passed in 4.61s`; container test `1 passed in 16.58s`; Ruff clean; strict mypy `311` files; missing assets `503` with generic detail while `/health` `200`; `docker compose config --quiet` exit `0`; build context `4.50 kB`; API wheel `96,836 B` SHA-256 `4ec4ceba…`. Limitations: full repository suite not rerun (`945/945` unreproduced), base image tag not digest-pinned, no image scanner, CI job not executed on GitHub Actions |
+| 2026-12-11 | Phase 02A (Report and worktree state) | Phase 02A report finalized; root status/evidence records updated; unrelated untracked artifacts preserved | `research/sprint-2026/PHASE_02A_API_CONTAINER_STABILISATION.md` (`600` lines, SHA-256 `b50feb9c0101a85dd5a0bb00c44ffea58e59422771e704c824052098494a3561`); `CURRENT_WORK.md`; `PROJECT_STATUS.md`; `EVIDENCE_INDEX.md` | OBSERVED: all 10 required report sections present; `git diff --check` exit `0`; no staged changes; no commits or pushes; Phase 02B runtime verification subsequently completed; see Phase 02B section |
 
 ## Workstream A — Technical Development and Implementation Report (2026-12-07)
 
