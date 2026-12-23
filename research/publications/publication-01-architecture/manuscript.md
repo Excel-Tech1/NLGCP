@@ -393,10 +393,10 @@ This paper presented the architectural design, requirements methodology, modular
 11. International GNSS Service (IGS). *IGS Real-Time Service Formats*. Available at: https://igs.org/rts/formats/
 12. Jatau, B., Fernandes, R. M. S., Adebomehin, A., and Gonçalves, N. (2010). NIGNET: The New Permanent GNSS Network of Nigeria. *Proceedings of the FIG Congress 2010*, Sydney, Australia, 11–16 April 2010, Paper No. 4549. `[VERIFICATION REQUIRED: confirm direct FIG proceedings PDF URL and author initials]`
 13. JSON Schema Organisation. *JSON Schema Specification Draft 2020-12*. Available at: https://json-schema.org/draft/2020-12/schema
-14. Landau, H., Vollath, U., and Chen, X. (2002). Virtual Reference Station Systems. *Journal of Global Positioning Systems*, 1(2), 137–143. `[VERIFICATION REQUIRED: confirm DOI 10.5081/jgps.1.2.137 resolution and publisher metadata]`
+14. Landau, H., Vollath, U., and Chen, X. (2002). Virtual Reference Station Systems. *Journal of Global Positioning Systems*, 1(2), 137–143. https://doi.org/10.5081/jgps.1.2.137
 15. Leandro, R., Santos, M., and Langley, R. B. (2006). UNB Neutral Atmosphere Models: Development and Performance. *Proceedings of the ION National Technical Meeting (NTM)*. `[VERIFICATION REQUIRED: confirm venue, dates, and page numbers]`
 16. NATS Authors. *NATS JetStream Documentation*. Available at: https://docs.nats.io/nats-concepts/jetstream
-17. Niell, A. E. (1996). Global mapping functions for the atmosphere delay at radio wavelengths. *Journal of Geophysical Research*. `[VERIFICATION REQUIRED: confirm volume 101(B2), pages 3227–3246, and DOI]`
+17. Niell, A. E. (1996). Global mapping functions for the atmosphere delay at radio wavelengths. *Journal of Geophysical Research: Solid Earth*, 101(B2), 3227–3246. https://doi.org/10.1029/95JB03048
 18. Odolinski, R., Teunissen, P. J. G., and Odijk, D. (2015). Combined BDS, Galileo, QZSS and GPS single-frequency RTK. *GPS Solutions*, 19(1), 151–163. https://doi.org/10.1007/s10291-014-0376-6
 19. Pi, X., Mannucci, A. J., Lindqwister, U. J., and Ho, C. M. (1997). Monitoring of global ionospheric irregularities using the worldwide GPS network. *Geophysical Research Letters*, 24(18), 2283–2286. https://doi.org/10.1029/97GL02273
 20. PostgreSQL Global Development Group and PostGIS Project Steering Committee. *PostgreSQL and PostGIS Documentation*. Available at: https://www.postgresql.org/docs/current/ and https://postgis.net/

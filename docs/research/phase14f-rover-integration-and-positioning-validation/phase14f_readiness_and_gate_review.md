@@ -37,7 +37,7 @@ No Phase 14F activity may commence until its governing gate(s) have produced the
   3. Experimental protocol (`phase14f_experimental_protocol_draft.md`) finalized and pre-registered with locked `FalseFixGuard` parameters and `reused_from_prior_run` / `source_wall_s` timing provenance schema.
   4. Explicit written authorisation from project lead / supervisor to open a new isolated Phase 14F branch (preserving all Phase 14C/14D/14E commits untouched).
 - **Required Verification Evidence:** Signed ADR document in `docs/technical-baseline/v1.0/adr/`, finalised protocol sign-off, clean Git baseline verification.
-- **Current Gate 1 Status:** **`PENDING APPROVAL`** *(prerequisites 1 complete; prerequisites 2–4 not started)*.
+- **Current Gate 1 Status:** **`PENDING APPROVAL`** *(prerequisite 1 complete; prerequisites 2–3 drafted 2026-12-22 — `ADR-013` Proposed in `docs/technical-baseline/v1.0/adr/` with R1–R8 bound and the R2 candidate pin left as a recorded open amendment item, protocol finalised as `phase14f_experimental_protocol_v1.md`; prerequisite 4 supervisor sign-off still pending)*.
 
 ---
 
@@ -65,7 +65,7 @@ No Phase 14F activity may commence until its governing gate(s) have produced the
   2. Policy resolution and planned hardening for remaining medium/low findings (**`SEC-08`**, **`SEC-11`**, **`SEC-12`**, **`SEC-13`**) plus regression proof that **`SEC-14`** lab invariants remain intact.
   3. Updated `research/archive/validation/security_findings_register.json` backed by an independent Phase 15 security closure audit report.
 - **Required Verification Evidence:** Passing Phase 15 security test suite, TLS/auth penetration/verification report, updated audited `security_findings_register.json`.
-- **Current Gate 3 Status:** **`BLOCKED`** *(all 13 findings `SEC-01`–`SEC-13` currently `OPEN`)*.
+- **Current Gate 3 Status:** **`BLOCKED`** *(updated 2026-12-22: 9/14 `RESOLVED_VERIFIED` incl. SEC-11/13 in sprint S2; SEC-01/02/06/10 remain `OPEN` non-loopback blockers — Gate 3 still not passed)*.
 
 ---
 
