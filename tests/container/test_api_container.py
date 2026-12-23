@@ -89,14 +89,26 @@ def test_api_container_build_contract() -> None:
 
         openapi = _json(f"{base_url}/openapi.json")
         paths = openapi["paths"]
-        # 31 = 30 (WS3) + WS5 GET /network/status.
-        assert len(paths) == 31
+        # 35 = 32 (WS5 + S5 rover observation) + supervisor-workflow
+        # POST /rover/run and GETs /processing/runs[/files] (matches
+        # apps/api/tests/test_container_contract.py).
+        assert len(paths) == 35
 
         bodies: list[str] = []
         for path, methods in paths.items():
             if "get" not in methods:
                 continue
             target = path.replace("{station_id}", "OSGF")
+            if "{run_id}" in target:
+                # Persisted-run download: this smoke container has no
+                # data root/runs, so an unknown run must 404 honestly
+                # (traversal-resistant), not 200.
+                target = target.replace("{run_id}", "nonexistent-run").replace(
+                    "{filename}", "processing_manifest.json"
+                )
+                status, _ = _request(f"{base_url}{target}")
+                assert status == 404, (target, status)
+                continue
             if target == "/api/v1/diagnostics/errors":
                 target += "?limit=10"
             status, body = _request(f"{base_url}{target}")
@@ -118,8 +130,8 @@ def test_api_container_build_contract() -> None:
         assert stations["count"] == 13
         assert diagnostics["security_findings_summary"] == {
             "total": 14,
-            "open": 6,
-        }  # WS6 register update
+            "open": 4,
+        }  # Sprint S2 register update
         assert readiness["operational_approved"] is False
         assert readiness["operational_classification"] == "FORBIDDEN"
         assert readiness["gates"]["phase7_operational_vrs_mode"] == "VRS_GEOMETRY_ONLY"

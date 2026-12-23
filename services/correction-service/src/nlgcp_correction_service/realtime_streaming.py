@@ -541,6 +541,9 @@ def run_str2str_loopback_validation(
     push_srv.settimeout(0.2)
     push_stop = threading.Event()
 
+    # Populated once the push caster exists (thread starts before it).
+    push_caster_ref: list[LocalNtripCaster] = []
+
     def _serve_push_src() -> None:
         while not push_stop.is_set():
             try:
@@ -550,8 +553,23 @@ def run_str2str_loopback_validation(
             except OSError:
                 return
             with conn:
-                # Wait briefly for str2str to finish NTRIP SOURCE handshake before sending
-                time.sleep(0.35)
+                # Feed only after str2str's SOURCE handshake has been
+                # accepted by the caster. Since WS6, source auth is PBKDF2
+                # (~1 s); if bytes arrive at str2str before its waitntrip
+                # state machine reads the ICY response, RTKLIB discards
+                # that first writentrip chunk (stream.c: writentrip returns
+                # 0 while state<2) and the stream bytes are lost. Polling
+                # the caster's active-source lease (acquired just before
+                # ICY is sent) plus a short grace avoids the race without
+                # weakening the byte-exact assertion downstream.
+                handshake_deadline = time.perf_counter() + 15.0
+                while not push_stop.is_set() and time.perf_counter() < handshake_deadline:
+                    if push_caster_ref and (
+                        int(push_caster_ref[0].status_snapshot().get("active_sources", 0)) >= 1
+                    ):
+                        break
+                    time.sleep(0.025)
+                time.sleep(0.25)
                 try:
                     conn.sendall(rtcm_stream_bytes)
                 except OSError:
@@ -563,6 +581,7 @@ def run_str2str_loopback_validation(
     t_push_srv.start()
     try:
         with LocalNtripCaster(caster_cfg, registry=registry) as caster:
+            push_caster_ref.append(caster)
             cmd_push = [
                 str(str2str_bin),
                 "-in",
@@ -574,7 +593,20 @@ def run_str2str_loopback_validation(
                 cmd_push, cwd=str(work_dir), stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
             try:
-                time.sleep(0.9)
+                # Poll (bounded) until every pushed frame is published by
+                # the caster; replace the old fixed 0.9 s sleep, which the
+                # PBKDF2 source-auth latency outgrew. Backlog replay then
+                # guarantees the client below sees the full stream.
+                push_deadline = time.perf_counter() + 15.0
+                while time.perf_counter() < push_deadline:
+                    if proc2.poll() is not None:
+                        break
+                    if (
+                        int(caster.status_snapshot().get("rtcm_frames_received", 0))
+                        >= len(src_frames)
+                    ):
+                        break
+                    time.sleep(0.1)
                 cli = LocalNtripClient(
                     ClientConfig(
                         host=LOOPBACK_HOST,

@@ -238,6 +238,9 @@ def decode_with_convbin(
                 str(out),
                 str(inp),
             ],
+            # convbin also opens hnav/sbas log files in the CWD; run inside
+            # the temp dir so read-only container working dirs do not fail.
+            cwd=tmp,
             capture_output=True,
             text=True,
             check=False,

@@ -1,15 +1,16 @@
 """FastAPI application entry point."""
 
+import json
 import logging
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from nlgcp_api.config import settings
+from nlgcp_api.config import settings, verify_bearer_token
 from nlgcp_api.v1_router import v1_router
 
 LOOPBACK_DASHBOARD_ORIGINS = [
@@ -93,6 +94,22 @@ async def _request_context(request: Request, call_next):  # type: ignore[no-unty
         response.status_code,
         request_id,
     )
+    if response.status_code >= 400:
+        # SEC-11: structured audit event for every HTTP rejection (401/403/
+        # 404/405/409/5xx). Paths/methods/status only — never headers/body.
+        logger.warning(
+            "api_rejection %s",
+            json.dumps(
+                {
+                    "event": "api_rejection",
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response.status_code,
+                    "request_id": request_id,
+                },
+                sort_keys=True,
+            ),
+        )
     return response
 
 
@@ -103,7 +120,28 @@ async def _unhandled_exception(request: Request, exc: Exception) -> JSONResponse
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-app.include_router(v1_router)
+async def _require_read_token(request: Request) -> None:
+    """SEC-02 optional read-token gate for /api/v1 routes.
+
+    No-op (lab behaviour) unless ``NLGCP_API_READ_TOKEN`` or
+    ``NLGCP_API_READ_TOKEN_HASH`` is configured; then a valid Bearer token
+    is required. Plaintext form takes no precedence over the hash form.
+    """
+    if not settings.api_read_token and not settings.api_read_token_hash:
+        return
+    authorization = request.headers.get("Authorization", "")
+    supplied = ""
+    if authorization.lower().startswith("bearer "):
+        supplied = authorization[7:].strip()
+    if not verify_bearer_token(
+        supplied,
+        plaintext=settings.api_read_token,
+        pbkdf2_hash=settings.api_read_token_hash,
+    ):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+app.include_router(v1_router, dependencies=[Depends(_require_read_token)])
 
 
 @app.get("/health", tags=["operations"])

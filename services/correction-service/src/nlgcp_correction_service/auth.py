@@ -18,6 +18,7 @@ import hashlib
 import hmac
 import os
 import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -80,11 +81,24 @@ class CredentialStore:
     _PREFIX = "pbkdf2-sha256"
     _ITERATIONS = 200_000
 
-    def __init__(self, credentials: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        credentials: Mapping[str, str],
+        *,
+        expires_at: Mapping[str, float] | None = None,
+    ) -> None:
         self._lock = threading.Lock()
         self._hashes: dict[str, str] = {
             user: self._hash(password) for user, password in credentials.items()
         }
+        # Optional per-user expiry (epoch seconds). Users absent from the
+        # mapping never expire; expired users fail verification closed.
+        self._expires_at: dict[str, float] = dict(expires_at or {})
+
+    @staticmethod
+    def _is_expired(expires_at: Mapping[str, float], user: str) -> bool:
+        deadline = expires_at.get(user)
+        return deadline is not None and time.time() >= deadline
 
     @classmethod
     def _hash(cls, password: str) -> str:
@@ -110,17 +124,23 @@ class CredentialStore:
         )
         return hmac.compare_digest(actual, expected)
 
-    def rotate(self, credentials: Mapping[str, str]) -> None:
+    def rotate(
+        self,
+        credentials: Mapping[str, str],
+        *,
+        expires_at: Mapping[str, float] | None = None,
+    ) -> None:
         """Atomically replace all credentials (old passwords stop working)."""
         new_hashes = {
             user: self._hash(password) for user, password in credentials.items()
         }
         with self._lock:
             self._hashes = new_hashes
+            self._expires_at = dict(expires_at or {})
 
-    def _snapshot(self) -> dict[str, str]:
+    def _snapshot(self) -> tuple[dict[str, str], dict[str, float]]:
         with self._lock:
-            return dict(self._hashes)
+            return dict(self._hashes), dict(self._expires_at)
 
     def verify_basic(self, authorization_header: str | None) -> AuthResult:
         """Verify an HTTP Basic Authorization header using constant-time comparison."""
@@ -130,7 +150,8 @@ class CredentialStore:
         provided_user, provided_pass = parsed
         matched_user: str | None = None
         matched_pass = False
-        for candidate_user, stored in self._snapshot().items():
+        hashes, expiries = self._snapshot()
+        for candidate_user, stored in hashes.items():
             user_ok = hmac.compare_digest(
                 provided_user.encode("utf-8"), candidate_user.encode("utf-8")
             )
@@ -139,6 +160,8 @@ class CredentialStore:
                 matched_user = candidate_user
                 matched_pass = True
         if matched_pass and matched_user is not None:
+            if self._is_expired(expiries, matched_user):
+                return AuthResult(False, None, "credentials_expired")
             return AuthResult(True, matched_user, "authenticated")
         return AuthResult(False, None, "invalid_credentials")
 
@@ -148,11 +171,14 @@ class CredentialStore:
             return AuthResult(False, None, "missing_source_password")
         matched_user: str | None = None
         matched = False
-        for candidate_user, stored in self._snapshot().items():
+        hashes, expiries = self._snapshot()
+        for candidate_user, stored in hashes.items():
             if self._verify_hash(stored, password):
                 matched_user = candidate_user
                 matched = True
         if matched and matched_user is not None:
+            if self._is_expired(expiries, matched_user):
+                return AuthResult(False, None, "credentials_expired")
             return AuthResult(True, matched_user, "source_authenticated")
         return AuthResult(False, None, "invalid_source_password")
 

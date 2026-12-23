@@ -136,6 +136,16 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+    environment:
+      # Server-side control proxy target (lab: token unset => control
+      # proxy returns 503 until NLGCP_CONTROL_TOKEN is provided).
+      NLGCP_API_INTERNAL_URL: http://api:8000
+      NLGCP_CONTROL_TOKEN: ${NLGCP_CONTROL_TOKEN:-}
+      # Supervisor login (SEC-02): optional in lab compose. Set both to
+      # protect /dashboard + /control-api (hash via
+      # scripts/generate_supervisor_password_hash.py); empty = lab-open.
+      NLGCP_SUPERVISOR_PASSWORD_HASH: ${NLGCP_SUPERVISOR_PASSWORD_HASH:-}
+      NLGCP_SUPERVISOR_SESSION_SECRET: ${NLGCP_SUPERVISOR_SESSION_SECRET:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     healthcheck:

@@ -1,0 +1,46 @@
+# SEC-01 (sprint S2): TLS variant of nginx.conf for private staging.
+# NOT the active config: the loopback lab stack keeps nginx.conf (8080).
+# To use: mount real certificates at /etc/nginx/certs/, copy this file
+# over nginx.conf in the deployment, set BIND_ADDRESS deliberately, and
+# complete the superseding ADR gate (PHASE_06 §5). Certificates are
+# never committed (see .gitignore: *.pem/*.key, certs/*.pem).
+upstream nlgcp_api { server api:8000; }
+upstream nlgcp_web { server web:3000; }
+
+server {
+    listen 8443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+
+    location /control-api/ {
+        proxy_pass http://nlgcp_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 30s;
+        proxy_request_buffering off;
+    }
+    location /api/ {
+        proxy_pass http://nlgcp_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 10s;
+    }
+    location = /health {
+        proxy_pass http://nlgcp_api;
+    }
+    location / {
+        proxy_pass http://nlgcp_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

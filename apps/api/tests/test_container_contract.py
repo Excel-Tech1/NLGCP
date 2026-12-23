@@ -24,23 +24,27 @@ def test_container_runtime_imports() -> None:
 
 
 @pytest.mark.anyio
-async def test_openapi_exposes_thirtyone_paths() -> None:
+async def test_openapi_exposes_thirtytwo_paths() -> None:
     # 15 original + 9 Master Programme/MC-2.0 GETs + WS3 GET /runtime/status
     # + WS5 GET /network/status + 5 gated control POSTs (replay start/pause/
-    # resume/stop, processing/run). Everything else remains GET-only; the
-    # POSTs are disabled unless CONTROL_ENABLED + token (test_runtime_control).
+    # resume/stop, processing/run) + sprint S5 POST /network/rover/observation
+    # + supervisor-workflow POST /rover/run and GETs /processing/runs[/files].
+    # Everything else remains GET-only; POSTs are disabled unless
+    # CONTROL_ENABLED + token (test_runtime_control / test_network_rover_intake).
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/openapi.json")
 
     assert response.status_code == 200
     paths = response.json()["paths"]
-    assert len(paths) == 31
+    assert len(paths) == 35
     control_posts = {
         "/api/v1/replay/start",
         "/api/v1/replay/pause",
         "/api/v1/replay/resume",
         "/api/v1/replay/stop",
         "/api/v1/processing/run",
+        "/api/v1/rover/run",
+        "/api/v1/network/rover/observation",
     }
     for path, ops in paths.items():
         if path in control_posts:

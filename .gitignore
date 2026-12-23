@@ -53,3 +53,8 @@ storage/precise-products/*
 !infrastructure/deployment/.env.deploy.example
 infrastructure/deployment/certs/*.pem
 backups/
+# RTKLIB rtkrcv runtime artefacts (regenerable; preserved on disk, never tracked)
+rtkrcv.nav
+rtkrcv_*.trace
+# LibreOffice lock files for manuscripts/reports
+.~lock.*#

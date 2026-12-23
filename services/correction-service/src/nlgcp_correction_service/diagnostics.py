@@ -78,6 +78,7 @@ class CasterDiagnostics:
         self.crc_failures: int = 0
         self.rejected_frames: int = 0
         self.queue_overflow_drops: int = 0
+        self.queue_overflow_evictions: int = 0
         self.connection_errors: int = 0
         self.last_stream_activity_utc: str | None = None
         self._active_sessions: dict[str, dict[str, Any]] = {}
@@ -150,6 +151,10 @@ class CasterDiagnostics:
     def record_queue_overflow(self) -> None:
         with self._lock:
             self.queue_overflow_drops += 1
+
+    def record_queue_overflow_eviction(self) -> None:
+        with self._lock:
+            self.queue_overflow_evictions += 1
 
     def record_connection_error(self) -> None:
         with self._lock:
@@ -247,6 +252,7 @@ class CasterDiagnostics:
                 "crc_failures": self.crc_failures,
                 "rejected_frames": self.rejected_frames,
                 "queue_overflow_drops": self.queue_overflow_drops,
+                "queue_overflow_evictions": self.queue_overflow_evictions,
                 "connection_errors": self.connection_errors,
                 "last_stream_activity_utc": self.last_stream_activity_utc,
                 "health": {

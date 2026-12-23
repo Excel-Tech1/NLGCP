@@ -129,7 +129,7 @@ async def test_security_findings_register_as_recorded() -> None:
         assert response.status_code == 200
         body = response.json()
         assert body["count"] == 14
-        assert body["open_count"] == 6  # WS6 register update (7 resolved-verified)
+        assert body["open_count"] == 4  # Sprint S2 register update (9 resolved-verified)
         ids = {f["security_id"] for f in body["findings"]}
         assert "SEC-01" in ids and "SEC-14" in ids
         sec14 = next(f for f in body["findings"] if f["security_id"] == "SEC-14")

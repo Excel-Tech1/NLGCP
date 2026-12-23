@@ -84,6 +84,7 @@ from nlgcp_single_base.rtklib import (
     assert_recorded_rtklib,
     capture_rtklib_provenance,
     render_rtklib_config,
+    rtklib_engine_id,
     run_rnx2rtkp,
 )
 from nlgcp_single_base.solution import SolutionQuality, parse_solution_pos
@@ -1173,6 +1174,7 @@ def _run_rtklib_single_base_diagnostic(
             quality_counts[str(ep.quality)] += 1
     return {
         "executed": True,
+        "engine_id": rtklib_engine_id(prov),
         "engine_name": "RTKLIB rnx2rtkp",
         "engine_tag": RECORDED_RTKLIB_TAG,
         "engine_commit": RECORDED_RTKLIB_COMMIT,

@@ -31,7 +31,26 @@ class QCProfile:
 
 
 def default_profile_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "config" / "qc-profiles-v1.0.json"
+    # Repo layout first (parents[2] == research/gnss_qc), then the packaged
+    # container assets root, then beside the installed package. The first
+    # existing candidate wins; the historic repo path remains the default
+    # return value when nothing exists (fail-closed downstream).
+    import os
+
+    candidates: list[Path] = []
+    env_path = os.environ.get("NLGCP_QC_PROFILES_PATH", "").strip()
+    if env_path:
+        candidates.append(Path(env_path))
+    here = Path(__file__).resolve()
+    candidates.append(here.parents[2] / "config" / "qc-profiles-v1.0.json")
+    assets_root = os.environ.get("NLGCP_API_ASSETS_ROOT", "").strip()
+    if assets_root:
+        candidates.append(Path(assets_root) / "config" / "qc-profiles-v1.0.json")
+    candidates.append(here.parent / "config" / "qc-profiles-v1.0.json")
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[1] if len(candidates) > 1 else candidates[0]
 
 
 def load_profiles(path: Path | None = None) -> dict[str, QCProfile]:

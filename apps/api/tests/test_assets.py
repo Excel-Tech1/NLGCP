@@ -41,8 +41,8 @@ def test_authoritative_asset_counts() -> None:
     assert len(station_ids) == 13
     assert len(findings) == 14
     assert (
-        sum(finding["status"] == "OPEN" for finding in findings) == 6
-    )  # WS6: SEC-03/04/05/07/08/09/12 resolved-verified
+        sum(finding["status"] == "OPEN" for finding in findings) == 4
+    )  # Sprint S2: +SEC-11/13 resolved-verified (9 total resolved)
 
 
 @pytest.mark.anyio
@@ -84,8 +84,8 @@ async def test_partial_assets_keep_station_and_security_gates_independent(
         assert diagnostics.status_code == 200
         assert diagnostics.json()["security_findings_summary"] == {
             "total": 14,
-            "open": 6,
-        }  # WS6 register update
+            "open": 4,
+        }  # Sprint S2 register update
 
         readiness = await client.get("/api/v1/readiness/scientific")
         assert readiness.status_code == 200

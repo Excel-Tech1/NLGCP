@@ -477,7 +477,20 @@ class ArchivedFixedVrsProvider:
                 if info["truth_acceptance_december_igs08"]["truth_ready"]
             }
         else:  # repo catalogue fallback (same verified coordinates)
-            csv_path = _REPO_ROOT / "docs/research/b04_station_coordinate_catalogue.csv"
+            # Container: catalogues are packaged under the API assets root.
+            import os
+
+            assets_root = os.environ.get("NLGCP_API_ASSETS_ROOT", "")
+            packaged = (
+                Path(assets_root) / "docs/research/b04_station_coordinate_catalogue.csv"
+                if assets_root
+                else None
+            )
+            csv_path = (
+                packaged
+                if packaged is not None and packaged.is_file()
+                else _REPO_ROOT / "docs/research/b04_station_coordinate_catalogue.csv"
+            )
             with csv_path.open(encoding="utf-8", newline="") as handle:
                 for row in csv.DictReader(handle):
                     if row["window"] == "2011_DEC" and row["truth_ready"].lower() == "true":

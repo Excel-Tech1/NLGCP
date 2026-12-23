@@ -56,6 +56,9 @@ class CasterConfig:
     max_pre_auth_connections: int = 32
     max_request_bytes: int = 8192
     max_queue_frames: int = 256
+    # SEC-13: evict a subscriber after this many consecutive queue overflows
+    # (frames dropped for that subscriber); healthy subscribers unaffected.
+    max_consecutive_queue_overflows: int = 16
     socket_timeout_s: float = 5.0
     client_write_timeout_s: float = 5.0
     allow_unauthenticated_sourcetable: bool = False
@@ -67,6 +70,10 @@ class CasterConfig:
     # Empty = any authenticated client may use any registered mountpoint
     # (legacy lab behaviour); non-empty entries are enforced fail-closed.
     client_mountpoint_acl: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # SEC-02 optional per-user credential expiry (epoch seconds). Absent
+    # users never expire; expired credentials fail closed at verify time.
+    client_credential_expires_at: dict[str, float] = field(default_factory=dict)
+    source_credential_expires_at: dict[str, float] = field(default_factory=dict)
 
     def validate(self) -> None:
         _validate_loopback_host(self.host, "host")
@@ -100,12 +107,26 @@ class CasterConfig:
             raise ConfigurationError("max_request_bytes must be within [512, 65536]")
         if not 1 <= self.max_queue_frames <= 4096:
             raise ConfigurationError("max_queue_frames must be within [1, 4096]")
+        if not 1 <= self.max_consecutive_queue_overflows <= 4096:
+            raise ConfigurationError(
+                "max_consecutive_queue_overflows must be within [1, 4096]"
+            )
         if self.socket_timeout_s <= 0 or self.client_write_timeout_s <= 0:
             raise ConfigurationError("socket timeouts must be positive")
         if bool(self.tls_cert_file) != bool(self.tls_key_file):
             raise ConfigurationError(
                 "tls_cert_file and tls_key_file must be set together"
             )
+        for username in self.client_credential_expires_at:
+            if username not in self.client_credentials:
+                raise ConfigurationError(
+                    f"client_credential_expires_at user {username!r} is not a configured client"
+                )
+        for username in self.source_credential_expires_at:
+            if username not in self.source_credentials:
+                raise ConfigurationError(
+                    f"source_credential_expires_at user {username!r} is not a configured source"
+                )
         for username, mounts in self.client_mountpoint_acl.items():
             if username not in self.client_credentials:
                 raise ConfigurationError(

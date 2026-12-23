@@ -34,7 +34,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from nlgcp_api.config import resolve_data_root, settings
+from nlgcp_api.config import resolve_data_root, settings, verify_bearer_token
 
 logger = logging.getLogger("nlgcp_api.runtime")
 
@@ -163,10 +163,18 @@ class RuntimeSupervisor:
                         GnssProcessingManager,
                     )
 
+                    # In the container the station catalogues live under the
+                    # packaged assets root (NLGCP_API_ASSETS_ROOT=/app/assets
+                    # mirrors the repo layout); on the host the manager's
+                    # repo-root default applies.
+                    manager_kwargs: dict[str, Any] = {}
+                    if settings.api_assets_root is not None:
+                        manager_kwargs["repo_root"] = Path(settings.api_assets_root)
                     manager = GnssProcessingManager(
                         data_root=Path(data_root),
                         caster=state.attached_caster,
                         event_bus=state.event_bus,
+                        **manager_kwargs,
                     )
                     state.processing_manager = manager
                     processing_status = "ATTACHED"
@@ -280,13 +288,16 @@ class RuntimeSupervisor:
         """Return (allowed, reason). Disabled by default; token required when on."""
         if not settings.control_enabled:
             return False, "CONTROL_DISABLED"
-        token = settings.control_token or ""
-        if not token:
+        if not settings.control_token and not settings.control_token_hash:
             return False, "CONTROL_TOKEN_NOT_CONFIGURED"
         supplied = ""
         if authorization and authorization.lower().startswith("bearer "):
             supplied = authorization[7:].strip()
-        if not supplied or not secrets.compare_digest(supplied, token):
+        if not verify_bearer_token(
+            supplied,
+            plaintext=settings.control_token,
+            pbkdf2_hash=settings.control_token_hash,
+        ):
             return False, "UNAUTHORIZED"
         return True, "OK"
 

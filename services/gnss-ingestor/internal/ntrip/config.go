@@ -15,6 +15,8 @@ const (
 	EnvUser      = "NLGCP_NTRIP_USERNAME"
 	EnvPassword  = "NLGCP_NTRIP_PASSWORD"
 	EnvTLS       = "NLGCP_NTRIP_TLS"
+	EnvTLSCAFile = "NLGCP_NTRIP_TLS_CA_FILE"
+	EnvTLSServer = "NLGCP_NTRIP_TLS_SERVER_NAME"
 	EnvUserAgent = "NLGCP_NTRIP_USER_AGENT"
 	EnvGGA       = "NLGCP_NTRIP_GGA"
 	// WS4 recorded-stream mode: stream a local .rtcm3 file through the same
@@ -63,6 +65,11 @@ type Config struct {
 	RecordedFile        string
 	PlaybackDelayMs     int
 	AllowInsecureTLS    bool
+	// Validated-TLS options (sprint S2): PEM CA bundle file added to the
+	// system pool, and optional certificate ServerName override (needed
+	// when dialing a lab caster by IP with an IP/DNS-SAN certificate).
+	TLSCACertFile string
+	TLSServerName string
 }
 
 // DefaultConfig returns bounded production defaults (no secrets).
@@ -103,6 +110,8 @@ func ConfigFromEnv() Config {
 	cfg.Password = os.Getenv(EnvPassword)
 	cfg.UseTLS = parseBool(os.Getenv(EnvTLS))
 	cfg.AllowInsecureTLS = parseBool(os.Getenv("NLGCP_NTRIP_INSECURE_TLS"))
+	cfg.TLSCACertFile = strings.TrimSpace(os.Getenv(EnvTLSCAFile))
+	cfg.TLSServerName = strings.TrimSpace(os.Getenv(EnvTLSServer))
 	if agent := os.Getenv(EnvUserAgent); agent != "" {
 		cfg.UserAgent = agent
 	}
@@ -224,6 +233,12 @@ func (c Config) validateCommon() []string {
 	}
 	if c.NATSSubjectPrefix == "" {
 		problems = append(problems, "nats_subject_prefix must be non-empty")
+	}
+	if !c.UseTLS && (c.TLSCACertFile != "" || c.TLSServerName != "") {
+		problems = append(problems, "tls_ca_file/tls_server_name require use_tls")
+	}
+	if c.TLSServerName != "" && (strings.ContainsAny(c.TLSServerName, "/@ \t\r\n") || strings.Contains(c.TLSServerName, "://")) {
+		problems = append(problems, "tls_server_name must be a hostname, not a URL")
 	}
 	return problems
 }

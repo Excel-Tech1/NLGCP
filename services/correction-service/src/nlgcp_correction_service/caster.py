@@ -102,8 +102,12 @@ class LocalNtripCaster:
         self.registry = registry or MountpointRegistry(
             (MountpointDefinition(name=config.mountpoint),)
         )
-        self._client_auth = CredentialStore(config.client_credentials)
-        self._source_auth = CredentialStore(config.source_credentials)
+        self._client_auth = CredentialStore(
+            config.client_credentials, expires_at=config.client_credential_expires_at or None
+        )
+        self._source_auth = CredentialStore(
+            config.source_credentials, expires_at=config.source_credential_expires_at or None
+        )
         self.diagnostics = CasterDiagnostics(
             listen_host=config.host, listen_port=config.port
         )
@@ -121,6 +125,7 @@ class LocalNtripCaster:
             self.registry,
             self.diagnostics,
             max_queue_frames=config.max_queue_frames,
+            max_consecutive_overflows=config.max_consecutive_queue_overflows,
         )
         self._listen_sock: socket.socket | None = None
         self._accept_thread: threading.Thread | None = None
@@ -292,6 +297,8 @@ class LocalNtripCaster:
     def status_snapshot(self) -> dict[str, Any]:
         snap = self.diagnostics.snapshot()
         snap["tls_enabled"] = bool(self.config.tls_cert_file)
+        with self._source_mount_lock:
+            snap["active_sources"] = len(self._active_source_mounts)
         return snap
 
     def _accept_loop(self) -> None:
@@ -384,6 +391,12 @@ class LocalNtripCaster:
                 return
         self._handle_connection(conn)
 
+    def _record_rejection(self, event_type: str, reason_code: str, detail: str = "") -> None:
+        """SEC-11: every rejection path emits a structured fault event."""
+        self.diagnostics.record_fault_event(
+            event_type=event_type, reason_code=reason_code, detail=detail
+        )
+
     def _handle_connection(self, conn: socket.socket) -> None:
         pre_auth_held = True
         try:
@@ -407,6 +420,9 @@ class LocalNtripCaster:
                 parts = request_line.strip().split()
                 if len(parts) < 2:
                     self.diagnostics.record_connection_error()
+                    self._record_rejection(
+                        "malformed_request_line", "BAD_REQUEST_LINE", "fewer than 2 tokens"
+                    )
                     self._send_http_error(conn, "400 Bad Request", "Malformed request line\n")
                     return
                 method = parts[0].upper()
@@ -432,6 +448,9 @@ class LocalNtripCaster:
                     return
                 if len(parts) < 3 or not parts[2].upper().startswith("HTTP/"):
                     self.diagnostics.record_connection_error()
+                    self._record_rejection(
+                        "invalid_http_version", "BAD_HTTP_VERSION", "missing/invalid HTTP token"
+                    )
                     self._send_http_error(conn, "400 Bad Request", "Invalid HTTP version\n")
                     return
 
@@ -455,6 +474,9 @@ class LocalNtripCaster:
             auth = self._client_auth.verify_basic(headers.get("authorization"))
             if not auth.authenticated:
                 self.diagnostics.record_auth_failure()
+                self._record_rejection(
+                    "sourcetable_auth_failed", "HTTP_401_SOURCETABLE", auth.reason
+                )
                 self._send_http_error(
                     conn,
                     "401 Unauthorized",
@@ -492,6 +514,9 @@ class LocalNtripCaster:
         auth = self._client_auth.verify_basic(headers.get("authorization"))
         if not auth.authenticated or auth.username is None:
             self.diagnostics.record_auth_failure()
+            self._record_rejection(
+                "client_auth_failed", "HTTP_401_CLIENT", f"{mount_name}: {auth.reason}"
+            )
             self.logger.emit(
                 logging.WARNING,
                 "client_auth_failed",
@@ -509,6 +534,11 @@ class LocalNtripCaster:
         allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
         if allowed_mounts is not None and mount_name not in allowed_mounts:
             self.diagnostics.record_auth_failure()
+            self._record_rejection(
+                "client_mountpoint_denied",
+                "HTTP_403_ACL",
+                f"{mount_name}: user not in mountpoint ACL",
+            )
             self.logger.emit(
                 logging.WARNING,
                 "client_mountpoint_denied",
@@ -520,6 +550,9 @@ class LocalNtripCaster:
             return
 
         if self.registry.get(mount_name) is None:
+            self._record_rejection(
+                "unknown_mountpoint_requested", "HTTP_404_CLIENT", mount_name
+            )
             self.logger.emit(
                 logging.WARNING,
                 "unknown_mountpoint_requested",
@@ -531,6 +564,9 @@ class LocalNtripCaster:
 
         if not self.diagnostics.try_acquire_client_slot(self.config.max_clients):
             self.diagnostics.record_connection_error()
+            self._record_rejection(
+                "client_capacity_reached", "HTTP_503_CAPACITY", mount_name
+            )
             self._send_http_error(
                 conn, "503 Service Unavailable", "Caster client capacity reached\n"
             )
@@ -643,6 +679,11 @@ class LocalNtripCaster:
         allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
         if allowed_mounts is not None and mount_name not in allowed_mounts:
             self.diagnostics.record_auth_failure()
+            self._record_rejection(
+                "client_mountpoint_denied",
+                "HTTP_403_ACL",
+                f"{mount_name}: user not in mountpoint ACL",
+            )
             self.logger.emit(
                 logging.WARNING,
                 "client_mountpoint_denied",
@@ -700,6 +741,9 @@ class LocalNtripCaster:
         self, conn: socket.socket, parts: list[str], trailing_bytes: bytes
     ) -> None:
         if len(parts) < 3:
+            self._record_rejection(
+                "malformed_v1_source", "BAD_V1_SOURCE", "fewer than 3 tokens"
+            )
             self._send_http_error(conn, "400 Bad Request", "Malformed SOURCE request\n")
             return
         password, mount_path = parts[1], parts[2]
@@ -725,6 +769,11 @@ class LocalNtripCaster:
         allowed_mounts = self.config.client_mountpoint_acl.get(auth.username)
         if allowed_mounts is not None and mount_name not in allowed_mounts:
             self.diagnostics.record_auth_failure()
+            self._record_rejection(
+                "client_mountpoint_denied",
+                "HTTP_403_ACL",
+                f"{mount_name}: user not in mountpoint ACL",
+            )
             self.logger.emit(
                 logging.WARNING,
                 "client_mountpoint_denied",

@@ -14,11 +14,14 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from nlgcp_rtcm_generation.registry import MessageFamilyRegistry
 
 from nlgcp_api.assets import (
@@ -31,7 +34,7 @@ from nlgcp_api.assets import (
     list_asset_jsons,
     require_asset,
 )
-from nlgcp_api.config import settings
+from nlgcp_api.config import resolve_data_root, settings
 from nlgcp_api.infrastructure import infrastructure_status
 
 _HISTORICAL_REPLAY_CLASSIFICATION = "HISTORICAL_REPLAY"
@@ -1167,6 +1170,112 @@ def security_findings() -> dict[str, Any]:
 
 # --- WS3 supervised runtime + gated control (lab only) ---------------------
 
+_audit_logger = logging.getLogger("nlgcp_api.audit")
+
+
+def _audit_control(action: str, *, dataset_id: str | None = None) -> None:
+    """Structured audit record for an accepted control action.
+
+    Actor identity is the deployment boundary (server-side proxy/token
+    holder); the record carries action + dataset only, never credentials,
+    headers, or filesystem paths.
+    """
+    _audit_logger.info(
+        "control_action %s",
+        json.dumps(
+            {
+                "event": "control_action",
+                "action": action,
+                "dataset_id": dataset_id,
+                "timestamp_utc": _utc_now_iso(),
+            },
+            sort_keys=True,
+        ),
+    )
+
+
+def _processing_output_root() -> Path:
+    """Fixed server-side output root for API-initiated runs.
+
+    Client-supplied ``output_dir`` values are ignored: supervisor runs always
+    land under ``<data_root>/processed/api-runs`` (outside immutable raw
+    areas, inside the read-write ``processed`` bind mount).
+    """
+    root = resolve_data_root(settings) / "processed" / "api-runs"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+_RUN_FILE_ALLOWLIST = ("processing_manifest.json", "solution.pos", "generated.rtcm3")
+
+
+def _run_file_path(run_id: str, filename: str) -> Path:
+    """Resolve one downloadable run artefact, or raise 404.
+
+    ``run_id`` must match the manager-generated shape and ``filename`` must
+    be on the fixed allowlist; the resolved path must stay inside the
+    server-side output root (no traversal, no arbitrary file reads).
+    """
+    import re
+
+    if not re.fullmatch(r"proc-\d{8}T\d{6}Z-[0-9a-f]{8}", run_id):
+        raise HTTPException(status_code=404, detail="RUN_NOT_FOUND")
+    if filename not in _RUN_FILE_ALLOWLIST:
+        raise HTTPException(status_code=404, detail="RUN_FILE_NOT_AVAILABLE")
+    run_dir = (_processing_output_root() / run_id).resolve()
+    candidates = {
+        "processing_manifest.json": run_dir / "processing_manifest.json",
+        "solution.pos": run_dir / "intermediate" / "rtklib" / "solution.pos",
+        "generated.rtcm3": run_dir / "corrections" / f"{run_id}.rtcm3",
+    }
+    target = candidates[filename].resolve()
+    if not target.is_relative_to(run_dir) or not target.is_file():
+        raise HTTPException(status_code=404, detail="RUN_FILE_NOT_AVAILABLE")
+    return target
+
+
+def _persisted_run_summaries() -> list[dict[str, Any]]:
+    """Summaries of completed on-disk runs (survive API restarts)."""
+    root = _processing_output_root()
+    summaries: list[dict[str, Any]] = []
+    for run_dir in sorted(root.glob("proc-*"), reverse=True):
+        manifest_path = run_dir / "processing_manifest.json"
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(manifest, dict):
+            continue
+        baseline = manifest.get("rtklib_baseline") or {}
+        files = sorted(
+            name
+            for name in _RUN_FILE_ALLOWLIST
+            if (
+                run_dir / "intermediate" / "rtklib" / "solution.pos"
+                if name == "solution.pos"
+                else run_dir / "corrections" / f"{run_dir.name}.rtcm3"
+                if name == "generated.rtcm3"
+                else manifest_path
+            ).is_file()
+        )
+        summaries.append(
+            {
+                "run_id": manifest.get("run_id"),
+                "status": manifest.get("status"),
+                "dataset_id": manifest.get("dataset_id"),
+                "completed_at_utc": manifest.get("completed_at_utc"),
+                "duration_s": manifest.get("duration_s"),
+                "config_sha256": manifest.get("config_sha256"),
+                "rtklib_epochs_solved": baseline.get("epochs_solved") if baseline else None,
+                "rtklib_fix_epochs": baseline.get("fix_epochs") if baseline else None,
+                "available_files": files,
+            }
+        )
+    return summaries[:50]
+
+
 def _control_gate_or_403(authorization: str | None) -> None:
     from nlgcp_api.runtime import supervisor
 
@@ -1220,6 +1329,7 @@ async def replay_start(
         )
     except Exception as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    _audit_control("replay_start", dataset_id=str(dataset_id) if dataset_id else None)
     return {"accepted": True, "replay": snapshot, "operational_approved": False}
 
 
@@ -1234,6 +1344,7 @@ def replay_pause(authorization: str | None = Header(default=None)) -> dict[str, 
         snapshot = orchestrator.pause()
     except Exception as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    _audit_control("replay_pause")
     return {"accepted": True, "replay": snapshot, "operational_approved": False}
 
 
@@ -1248,6 +1359,7 @@ def replay_resume(authorization: str | None = Header(default=None)) -> dict[str,
         snapshot = orchestrator.resume()
     except Exception as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    _audit_control("replay_resume")
     return {"accepted": True, "replay": snapshot, "operational_approved": False}
 
 
@@ -1262,14 +1374,21 @@ def replay_stop(authorization: str | None = Header(default=None)) -> dict[str, A
         snapshot = orchestrator.stop(timeout_s=5.0)
     except Exception as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    _audit_control("replay_stop")
     return {"accepted": True, "replay": snapshot, "operational_approved": False}
 
 
-@v1_router.post("/processing/run")
-async def processing_run(
-    request: Request, authorization: str | None = Header(default=None)
+async def _start_supervised_processing(
+    request: Request, authorization: str | None, *, run_baseline: bool, action: str
 ) -> dict[str, Any]:
-    """27. Start a supervised processing run on the worker thread (gated)."""
+    """Shared gated processing/rover start path.
+
+    The output directory is fixed server-side (client values ignored) and
+    the dataset/station choices are validated by the manager's allowlists.
+    ``run_baseline=True`` additionally executes the pinned RTKLIB
+    single-base diagnostic (software-rover positioning on archived data);
+    it requires an explicit secondary (rover) station.
+    """
     _control_gate_or_403(authorization)
     manager = control_plane_state.processing_manager
     if manager is None:
@@ -1280,18 +1399,27 @@ async def processing_run(
         raise HTTPException(status_code=400, detail="JSON body required") from None
     if not isinstance(body, dict):
         raise HTTPException(status_code=400, detail="JSON object required")
+    secondary = body.get("secondary_station_id")
+    if run_baseline and not (isinstance(secondary, str) and secondary.strip()):
+        raise HTTPException(
+            status_code=400, detail="secondary_station_id required for rover baseline"
+        )
     from nlgcp_correction_service.gnss_processing import GnssProcessingConfig
 
     try:
         config = GnssProcessingConfig(
             dataset_id=str(body.get("dataset_id") or ""),
-            output_dir=str(body.get("output_dir") or ""),
+            # Server-fixed output root; any client output_dir is ignored.
+            output_dir=str(_processing_output_root()),
             reference_station_id=body.get("reference_station_id"),
-            secondary_station_id=body.get("secondary_station_id"),
+            secondary_station_id=secondary,
             max_epochs=body.get("max_epochs", 60),
             publish_to_caster=bool(body.get("publish_to_caster", False)),
+            run_rtklib_baseline=run_baseline,
         )
         config.validate()
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail=type(exc).__name__) from exc
     from nlgcp_api.runtime import supervisor
@@ -1299,10 +1427,141 @@ async def processing_run(
     result = supervisor.start_processing_run(config)
     if not result["accepted"]:
         raise HTTPException(status_code=409, detail=result["reason"])
+    _audit_control(action, dataset_id=config.dataset_id)
     return {
         **result,
         "dataset_id": config.dataset_id,
+        "run_rtklib_baseline": run_baseline,
         "operational_approved": False,
+    }
+
+
+@v1_router.post("/processing/run")
+async def processing_run(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """27. Start a supervised processing run on the worker thread (gated)."""
+    return await _start_supervised_processing(
+        request, authorization, run_baseline=False, action="processing_run"
+    )
+
+
+@v1_router.post("/rover/run")
+async def rover_run(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """27b. Software-rover positioning on archived data (gated).
+
+    Runs the processing pipeline with the pinned RTKLIB single-base
+    diagnostic baseline enabled (reference → secondary/rover station).
+    Archived-data research positioning only — never physical field
+    validation, never an operational accuracy claim.
+    """
+    return await _start_supervised_processing(
+        request, authorization, run_baseline=True, action="rover_run"
+    )
+
+
+@v1_router.get("/processing/runs")
+def list_processing_runs() -> dict[str, Any]:
+    """27c. Persisted run summaries from disk (survive API restarts)."""
+    try:
+        runs = _persisted_run_summaries()
+    except Exception:
+        runs = []
+    return {
+        "timestamp_utc": _utc_now_iso(),
+        "runs": runs,
+        "operational_approved": False,
+        "operational_classification": "FORBIDDEN",
+    }
+
+
+@v1_router.get("/processing/runs/{run_id}/files/{filename}")
+def download_processing_run_file(run_id: str, filename: str) -> FileResponse:
+    """27d. Download one allowlisted artefact of a persisted run."""
+    target = _run_file_path(run_id, filename)
+    media_types = {
+        "processing_manifest.json": "application/json",
+        "solution.pos": "text/plain",
+        "generated.rtcm3": "application/octet-stream",
+    }
+    return FileResponse(
+        target,
+        media_type=media_types[filename],
+        filename=f"{run_id}-{filename}",
+    )
+
+
+@v1_router.post("/network/rover/observation")
+async def network_rover_observation(
+    request: Request, authorization: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """Sprint S5: authenticated rover intake into the WS5 network engine.
+
+    Gated exactly like the other control POSTs (disabled by default).
+    Accepts either an NMEA GGA sentence (``{"session_id", "gga"}``,
+    checksum-validated by the engine) or a direct geodetic position
+    (``{"session_id", "latitude_deg", "longitude_deg", "height_m"}``).
+    Invalid/back-fix input is fail-closed by the engine: the decision
+    comes back BLOCKED with reasons, never a stale fallback position.
+    """
+    import math as _math
+
+    _control_gate_or_403(authorization)
+    engine = control_plane_state.network_engine
+    if engine is None:
+        raise HTTPException(status_code=409, detail="NETWORK_ENGINE_NOT_ATTACHED")
+    try:
+        body = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="INVALID_JSON_BODY") from exc
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="BODY_MUST_BE_OBJECT")
+    session_id = body.get("session_id")
+    if not isinstance(session_id, str) or not session_id.strip() or len(session_id) > 128:
+        raise HTTPException(status_code=400, detail="INVALID_SESSION_ID")
+    if "gga" in body:
+        gga = body.get("gga")
+        if not isinstance(gga, str) or not gga.strip():
+            raise HTTPException(status_code=400, detail="INVALID_GGA")
+        decision = engine.update_rover_gga(session_id, gga, received_utc=_now())
+    else:
+        lat_raw, lon_raw, height_raw = (
+            body.get("latitude_deg"),
+            body.get("longitude_deg"),
+            body.get("height_m", 0.0),
+        )
+        if (
+            isinstance(lat_raw, bool)
+            or not isinstance(lat_raw, (int, float))
+            or isinstance(lon_raw, bool)
+            or not isinstance(lon_raw, (int, float))
+            or isinstance(height_raw, bool)
+            or not isinstance(height_raw, (int, float))
+        ):
+            raise HTTPException(status_code=400, detail="INVALID_COORDINATES")
+        lat_f, lon_f, height_f = float(lat_raw), float(lon_raw), float(height_raw)
+        if not (
+            _math.isfinite(lat_f)
+            and -90.0 <= lat_f <= 90.0
+            and _math.isfinite(lon_f)
+            and -180.0 <= lon_f <= 180.0
+            and _math.isfinite(height_f)
+        ):
+            raise HTTPException(status_code=400, detail="INVALID_COORDINATES")
+        from nlgcp_correction_service.network_engine import RoverPosition
+
+        decision = engine.update_rover(
+            session_id,
+            RoverPosition(lat_f, lon_f, height_f, "API_DIRECT", _now()),
+            now_utc=_now(),
+        )
+    events = engine.session_events(session_id)
+    return {
+        **decision.as_dict(),
+        "accepted": decision.status != "BLOCKED",
+        "events_tail": events[-3:],
     }
 
 

@@ -2,7 +2,10 @@ package ntrip
 
 import (
 	"crypto/tls"
+	"crypto/x509"
+	"fmt"
 	"net"
+	"os"
 	"strconv"
 	"time"
 )
@@ -134,7 +137,25 @@ func (c *Client) Dial() (net.Conn, error) {
 		tlsCfg := &tls.Config{InsecureSkipVerify: true} //nolint:gosec // explicit diagnostic mode
 		return tls.Client(raw, tlsCfg), nil
 	}
-	tlsCfg := &tls.Config{ServerName: c.cfg.Host, MinVersion: tls.VersionTLS12} //nolint:gosec // validated TLS
+	serverName := c.cfg.Host
+	if c.cfg.TLSServerName != "" {
+		serverName = c.cfg.TLSServerName
+	}
+	tlsCfg := &tls.Config{ServerName: serverName, MinVersion: tls.VersionTLS12} //nolint:gosec // validated TLS
+	if c.cfg.TLSCACertFile != "" {
+		pem, err := os.ReadFile(c.cfg.TLSCACertFile)
+		if err != nil {
+			return nil, fmt.Errorf("read TLS CA file: %w", err)
+		}
+		pool, err := x509.SystemCertPool()
+		if err != nil {
+			pool = x509.NewCertPool()
+		}
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("TLS CA file %s contains no parseable certificates", c.cfg.TLSCACertFile)
+		}
+		tlsCfg.RootCAs = pool
+	}
 	return tls.DialWithDialer(dialer, "tcp", address, tlsCfg)
 }
 

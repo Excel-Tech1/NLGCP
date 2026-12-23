@@ -38,7 +38,9 @@ services:
 
   nats:
     image: nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
-    command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222"]
+    # SEC-06 (sprint S2): NATS requires auth in staging; password fail-closed
+    # from .env.deploy. Monitoring port 8222 stays internal-only.
+    command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222", "--user", "${NATS_USER:-nlgcp}", "--pass", "${NATS_PASSWORD:?NATS_PASSWORD must be set in .env.deploy}"]
     volumes:
       - nats-data:/data
     healthcheck:
@@ -98,10 +100,15 @@ services:
     environment:
       NLGCP_DATA_ROOT: /data/nlgcp
       NLGCP_DATABASE_URL: postgresql://${POSTGRES_USER:-nlgcp}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-nlgcp}
-      NLGCP_NATS_URL: nats://nats:4222
+      NLGCP_NATS_URL: "nats://${NATS_USER:-nlgcp}:${NATS_PASSWORD:?NATS_PASSWORD must be set}@nats:4222"
       NLGCP_REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379/0"
       NLGCP_INGESTOR_URL: http://gnss-ingestor:8081
-      NLGCP_CONTROL_ENABLED: "false"
+      # Supervisor workflow: control enabled, but the API container is
+      # unpublished — the only caller is the web container's server-side
+      # control proxy (/control-api), which holds the same token from
+      # server environment. The browser never sees it.
+      NLGCP_CONTROL_ENABLED: "true"
+      NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
     # No depends_on (WS1): probes fail closed honestly when a neighbour is down.
     volumes:
       - type: bind
@@ -149,6 +156,15 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_NLGCP_API_URL: "."
+    environment:
+      # Server-side only (never NEXT_PUBLIC): the /control-api route
+      # forwards gated POSTs to the API attaching NLGCP_CONTROL_TOKEN.
+      NLGCP_API_INTERNAL_URL: http://api:8000
+      NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
+      # Supervisor login gate for /dashboard + /control-api. Required in
+      # the deployment stack: the dashboard must not run open here.
+      NLGCP_SUPERVISOR_PASSWORD_HASH: "${NLGCP_SUPERVISOR_PASSWORD_HASH:?NLGCP_SUPERVISOR_PASSWORD_HASH must be set in .env.deploy (scripts/generate_supervisor_password_hash.py)}"
+      NLGCP_SUPERVISOR_SESSION_SECRET: "${NLGCP_SUPERVISOR_SESSION_SECRET:?NLGCP_SUPERVISOR_SESSION_SECRET must be set in .env.deploy}"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
       interval: 5s

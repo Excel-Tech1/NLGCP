@@ -28,6 +28,8 @@ research/*
 !research/gnss_qc/
 !research/gnss_qc/src/
 !research/gnss_qc/src/**
+!research/gnss_qc/config/
+!research/gnss_qc/config/qc-profiles-v1.0.json
 !research/single_base_rtk/
 !research/single_base_rtk/src/
 !research/single_base_rtk/src/**
