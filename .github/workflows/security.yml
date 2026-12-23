@@ -27,3 +27,26 @@ jobs:
         with: {languages: "${{ matrix.language }}"}
       - uses: github/codeql-action/autobuild@v3
       - uses: github/codeql-action/analyze@v3
+  # SEC-10 (sprint S2): container/secret scanning wired in CI. The fs and
+  # config scans report findings; the built-image scan gates on
+  # HIGH/CRITICAL. Scanner availability was previously missing entirely.
+  trivy-fs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      - run: trivy fs --severity HIGH,CRITICAL --ignore-unfixed .
+      - run: trivy config --severity HIGH,CRITICAL .
+  trivy-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      - run: docker build -t nlgcp-api:sec10-scan -f apps/api/Dockerfile .
+      - run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 nlgcp-api:sec10-scan
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: gitleaks/gitleaks-action@v2

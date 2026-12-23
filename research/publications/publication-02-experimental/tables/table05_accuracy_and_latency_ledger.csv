@@ -1,0 +1,12 @@
+Metric,Status,Observed_Range_or_Value,Source_Experiment,Mandatory_Qualification
+Horizontal RMS (est-stec RTCM),MEASURED (offline 30 s),0.0232-0.0505 m sta; 0.0671-0.3939 m kin; 0.96-3.58 cm guard FIX,Phase 14D & 14E,Single-day descriptive; 105.6-487.6 km
+Vertical RMS (est-stec RTCM),MEASURED (offline 30 s),0.0302-0.1132 m sta; 0.0691-0.3057 m kin,Phase 14D & 14E,Offline 30 s archived data
+3D RMS (est-stec RTCM),MEASURED (offline 30 s),0.0402-0.1208 m sta; 0.1096-0.4956 m kin,Phase 14D & 14E,Offline 30 s archived data
+CEP50 / CEP95 (Gaussian formula),NOT MEASURED,NOT MEASURED (empirical Med H & p95 H measured),All experiments,Do not report parametric CEP
+p99 Error,NOT MEASURED,NOT MEASURED (planned Phase 15 STAT-01),All experiments,Planned
+"Guard-Accepted FIX Ratio (/2,880)",MEASURED (offline 30 s),0.0% brdc_saas; 0.5-7.4% Fixed-VRS; 4.1-63.0% est-stec (0 escapes),"Fixed-VRS, 14D, 14E","Expected-epoch denominator (/2,880)"
+Time to First FIX (TTFF),PARTIALLY MEASURED,"6,660-42,090 s (Fixed-VRS/E2E 30 s); Phase 14D/14E & HW: NOT MEASURED","Fixed-VRS, E2E-01",Not comparable to <20 km 1 Hz RTK
+Loopback Caster Publish Latency,MEASURED (127.0.0.1),p50 0.424-0.693 ms; p95 1.015-1.290 ms; composite e2e p95 3.72-13.10 ms*,Phase 14E,*Composite e2e folds pacing (Finding F1)
+WAN Latency & Packet Loss,NOT MEASURED,NOT MEASURED (NOT_MEASURED_LOOPBACK_ONLY),Phase 14E Closure,Never infer from loopback
+Processing Duration (wall_s),PARTIALLY MEASURED,"1,795.119 s resumed segment (31 fresh runs); 25/56 runs wall_s=0.0",Phase 14E,Resume-run timing provenance caveat
+Physical Rover Accuracy,BLOCKED_HARDWARE_ACCESS,NOT MEASURED (0 physical receivers tested),Phase 16 Not Started,Software rover != physical rover

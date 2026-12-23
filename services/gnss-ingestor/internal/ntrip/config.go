@@ -15,11 +15,17 @@ const (
 	EnvUser      = "NLGCP_NTRIP_USERNAME"
 	EnvPassword  = "NLGCP_NTRIP_PASSWORD"
 	EnvTLS       = "NLGCP_NTRIP_TLS"
+	EnvTLSCAFile = "NLGCP_NTRIP_TLS_CA_FILE"
+	EnvTLSServer = "NLGCP_NTRIP_TLS_SERVER_NAME"
 	EnvUserAgent = "NLGCP_NTRIP_USER_AGENT"
 	EnvGGA       = "NLGCP_NTRIP_GGA"
-	EnvMaxFrames = "NLGCP_NTRIP_MAX_CAPTURE_FRAMES"
-	EnvMinFree   = "NLGCP_NTRIP_MIN_FREE_DISK_BYTES"
-	EnvRotations = "NLGCP_NTRIP_MAX_CAPTURE_ROTATIONS"
+	// WS4 recorded-stream mode: stream a local .rtcm3 file through the same
+	// framer/metrics path as live TCP (no host/mountpoint required).
+	EnvRecordedFile    = "NLGCP_INGESTOR_RECORDED_FILE"
+	EnvPlaybackDelayMs = "NLGCP_INGESTOR_PLAYBACK_DELAY_MS"
+	EnvMaxFrames       = "NLGCP_NTRIP_MAX_CAPTURE_FRAMES"
+	EnvMinFree         = "NLGCP_NTRIP_MIN_FREE_DISK_BYTES"
+	EnvRotations       = "NLGCP_NTRIP_MAX_CAPTURE_ROTATIONS"
 
 	DefaultPort      = 2101
 	DefaultUserAgent = "NLGCP-Phase10/1.0"
@@ -56,7 +62,14 @@ type Config struct {
 	MetricsEnabled      bool
 	NATSURL             string
 	NATSSubjectPrefix   string
+	RecordedFile        string
+	PlaybackDelayMs     int
 	AllowInsecureTLS    bool
+	// Validated-TLS options (sprint S2): PEM CA bundle file added to the
+	// system pool, and optional certificate ServerName override (needed
+	// when dialing a lab caster by IP with an IP/DNS-SAN certificate).
+	TLSCACertFile string
+	TLSServerName string
 }
 
 // DefaultConfig returns bounded production defaults (no secrets).
@@ -97,6 +110,8 @@ func ConfigFromEnv() Config {
 	cfg.Password = os.Getenv(EnvPassword)
 	cfg.UseTLS = parseBool(os.Getenv(EnvTLS))
 	cfg.AllowInsecureTLS = parseBool(os.Getenv("NLGCP_NTRIP_INSECURE_TLS"))
+	cfg.TLSCACertFile = strings.TrimSpace(os.Getenv(EnvTLSCAFile))
+	cfg.TLSServerName = strings.TrimSpace(os.Getenv(EnvTLSServer))
 	if agent := os.Getenv(EnvUserAgent); agent != "" {
 		cfg.UserAgent = agent
 	}
@@ -114,8 +129,14 @@ func ConfigFromEnv() Config {
 	if prefix := strings.TrimSpace(os.Getenv("NLGCP_NATS_SUBJECT_PREFIX")); prefix != "" {
 		cfg.NATSSubjectPrefix = prefix
 	}
+	cfg.RecordedFile = strings.TrimSpace(os.Getenv(EnvRecordedFile))
+	if delay := parseInt(rawEnv(EnvPlaybackDelayMs), 0); delay > 0 {
+		cfg.PlaybackDelayMs = delay
+	}
 	return cfg
 }
+
+func rawEnv(name string) string { return strings.TrimSpace(os.Getenv(name)) }
 
 func parseInt(raw string, fallback int) int {
 	value, err := strconv.Atoi(strings.TrimSpace(raw))
@@ -145,6 +166,12 @@ func parseBool(raw string) bool {
 // Validate reports fail-closed configuration problems (empty = valid).
 func (c Config) Validate() []string {
 	var problems []string
+	if c.RecordedFile != "" {
+		// Recorded-stream mode (WS4): no caster host/mountpoint required;
+		// remaining timeout/capture checks still apply below. Host checks
+		// are skipped by branching around them.
+		return c.validateCommon()
+	}
 	if c.Host == "" {
 		problems = append(problems, "host must be non-empty")
 	} else if strings.ContainsAny(c.Host, "/@ \t\r\n") || strings.Contains(c.Host, "://") {
@@ -158,6 +185,14 @@ func (c Config) Validate() []string {
 	} else if strings.ContainsAny(c.Mountpoint, "?#@ \t\r\n") {
 		problems = append(problems, "mountpoint contains unsafe characters")
 	}
+	problems = append(problems, c.validateCommon()...)
+	return problems
+}
+
+// validateCommon checks timeout/capture/policy invariants shared by live
+// and recorded-stream modes.
+func (c Config) validateCommon() []string {
+	var problems []string
 	for name, value := range map[string]float64{
 		"dial_timeout_s": c.DialTimeoutS, "tls_timeout_s": c.TLSHandshakeTimeout,
 		"handshake_timeout_s": c.HandshakeTimeoutS, "read_timeout_s": c.ReadTimeoutS,
@@ -198,6 +233,12 @@ func (c Config) Validate() []string {
 	}
 	if c.NATSSubjectPrefix == "" {
 		problems = append(problems, "nats_subject_prefix must be non-empty")
+	}
+	if !c.UseTLS && (c.TLSCACertFile != "" || c.TLSServerName != "") {
+		problems = append(problems, "tls_ca_file/tls_server_name require use_tls")
+	}
+	if c.TLSServerName != "" && (strings.ContainsAny(c.TLSServerName, "/@ \t\r\n") || strings.Contains(c.TLSServerName, "://")) {
+		problems = append(problems, "tls_server_name must be a hostname, not a URL")
 	}
 	return problems
 }

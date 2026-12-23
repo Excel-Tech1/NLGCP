@@ -13,6 +13,15 @@ type Reporter struct {
 	configured     bool
 	configProblems []string
 	streamState    string
+	metrics        func() map[string]any
+}
+
+// SetMetricsProvider installs the ingestion metrics snapshot fn (WS4).
+// Nil is fine: /status then omits the ingestion block honestly.
+func (r *Reporter) SetMetricsProvider(fn func() map[string]any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.metrics = fn
 }
 
 // NewReporter creates a reporter. No network activity occurs here.
@@ -32,11 +41,17 @@ func Handler(w http.ResponseWriter, _ *http.Request) {
 }
 
 // ReadyHandler reports configuration/filesystem readiness, not stream or positioning validity.
+// An unconfigured ingestor is process-live but NOT ready to ingest: /ready
+// returns 503 so orchestrators never mistake the health boundary for a
+// working ingestion pipeline (Phase 01 P1-02).
 func (r *Reporter) ReadyHandler(w http.ResponseWriter, _ *http.Request) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	status := "READY"
 	reasons := append([]string(nil), r.configProblems...)
+	if !r.configured {
+		status = "NOT_READY"
+	}
 	if r.configured && len(reasons) > 0 {
 		status = "NOT_READY"
 	}
@@ -59,15 +74,19 @@ func (r *Reporter) StatusHandler(w http.ResponseWriter, _ *http.Request) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	reasons := append([]string(nil), r.configProblems...)
-	ready := len(reasons) == 0
+	ready := r.configured && len(reasons) == 0
 	if !r.configured {
 		reasons = []string{"INGESTION_DISABLED_NO_CASTER_CONFIGURED"}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	payload := map[string]any{
 		"liveness":     map[string]string{"status": "ALIVE", "scientific_validity": "NOT_ASSESSED"},
 		"readiness":    map[string]any{"status": map[bool]string{true: "READY", false: "NOT_READY"}[ready], "reason_codes": reasons, "configured_stream": r.configured},
 		"stream_state": r.streamState,
-	})
+	}
+	if r.metrics != nil {
+		payload["ingestion"] = r.metrics()
+	}
+	writeJSON(w, http.StatusOK, payload)
 }
 
 func writeJSON(w http.ResponseWriter, code int, payload any) {

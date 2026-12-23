@@ -2,7 +2,7 @@ name: nlgcp
 
 services:
   postgres:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-nlgcp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME}
@@ -19,7 +19,7 @@ services:
       retries: 12
 
   nats:
-    image: nats:2.11-alpine
+    image: nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
     command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222"]
     ports:
       - "127.0.0.1:4222:4222"
@@ -33,7 +33,7 @@ services:
       retries: 12
 
   redis:
-    image: redis:8-alpine
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-16379}:6379"
@@ -51,6 +51,17 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       NLGCP_DATA_ROOT: /data/nlgcp
+      # Internal discovery for the read-only infrastructure probes. The API
+      # reports NOT_CONFIGURED/UNAVAILABLE honestly when a dependency is down;
+      # it never requires these services to serve the asset-backed catalogue.
+      NLGCP_DATABASE_URL: postgresql://${POSTGRES_USER:-nlgcp}:${POSTGRES_PASSWORD:-CHANGE_ME}@postgres:5432/${POSTGRES_DB:-nlgcp}
+      NLGCP_NATS_URL: nats://nats:4222
+      NLGCP_REDIS_URL: redis://redis:6379/0
+      NLGCP_INGESTOR_URL: http://gnss-ingestor:8081
+      NLGCP_CONTROL_ENABLED: "false"
+    # WS1 (Phase 00D): no depends_on — the asset-backed catalogue must serve
+    # without postgres/nats/redis/ingestor (Phase 02B verified topology).
+    # Probes above report NOT_CONFIGURED/UNAVAILABLE honestly when down.
     volumes:
       - type: bind
         source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}"
@@ -104,6 +115,7 @@ services:
       NLGCP_INGESTOR_LOG_LEVEL: ${NLGCP_INGESTOR_LOG_LEVEL:-INFO}
       NLGCP_INGESTOR_METRICS: ${NLGCP_INGESTOR_METRICS:-true}
       NLGCP_NATS_URL: ${NLGCP_NATS_URL:-}
+      NLGCP_INGESTOR_RECORDED_FILE: ${NLGCP_INGESTOR_RECORDED_FILE:-}
       NLGCP_NATS_SUBJECT_PREFIX: ${NLGCP_NATS_SUBJECT_PREFIX:-correction.live}
     volumes:
       - type: bind
@@ -124,6 +136,16 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+    environment:
+      # Server-side control proxy target (lab: token unset => control
+      # proxy returns 503 until NLGCP_CONTROL_TOKEN is provided).
+      NLGCP_API_INTERNAL_URL: http://api:8000
+      NLGCP_CONTROL_TOKEN: ${NLGCP_CONTROL_TOKEN:-}
+      # Supervisor login (SEC-02): optional in lab compose. Set both to
+      # protect /dashboard + /control-api (hash via
+      # scripts/generate_supervisor_password_hash.py); empty = lab-open.
+      NLGCP_SUPERVISOR_PASSWORD_HASH: ${NLGCP_SUPERVISOR_PASSWORD_HASH:-}
+      NLGCP_SUPERVISOR_SESSION_SECRET: ${NLGCP_SUPERVISOR_SESSION_SECRET:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     healthcheck:

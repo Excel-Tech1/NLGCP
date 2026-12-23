@@ -51,6 +51,7 @@ class ClientSubscription:
     username: str
     queue: queue.Queue[ValidatedRtcmFrame | None]
     closed: bool = False
+    consecutive_overflows: int = 0
 
 
 class MountpointBroker:
@@ -62,10 +63,14 @@ class MountpointBroker:
         diagnostics: CasterDiagnostics,
         *,
         max_queue_frames: int = 256,
+        max_consecutive_overflows: int = 16,
     ) -> None:
+        if max_consecutive_overflows < 1:
+            raise PublicationError("max_consecutive_overflows must be >= 1")
         self._registry = registry
         self._diagnostics = diagnostics
         self._max_queue_frames = max_queue_frames
+        self._max_consecutive_overflows = max_consecutive_overflows
         self._lock = threading.Lock()
         self._subscribers: dict[str, dict[str, ClientSubscription]] = {
             name: {} for name in registry.names()
@@ -168,8 +173,27 @@ class MountpointBroker:
                     continue
                 try:
                     sub.queue.put_nowait(frame)
+                    sub.consecutive_overflows = 0
                 except queue.Full:
                     self._diagnostics.record_queue_overflow()
+                    sub.consecutive_overflows += 1
+                    if sub.consecutive_overflows >= self._max_consecutive_overflows:
+                        # SEC-13: chronically stalled subscriber is evicted
+                        # (closed + sentinel + unsubscribed) instead of
+                        # silently dropping frames forever. Healthy
+                        # subscribers on the same mountpoint are unaffected.
+                        sub.closed = True
+                        self._subscribers[definition.name].pop(sub.client_id, None)
+                        self._diagnostics.record_queue_overflow_eviction()
+                        self._diagnostics.record_fault_event(
+                            event_type="QUEUE_OVERFLOW_EVICTION",
+                            reason_code="stalled_subscriber_evicted",
+                            detail=(
+                                f"mountpoint={definition.name} client_id={sub.client_id} "
+                                f"consecutive_overflows={sub.consecutive_overflows}"
+                            ),
+                        )
+                        self._enqueue_sentinel(sub)
         return frame
 
     def publish_raw_frame(
@@ -181,9 +205,13 @@ class MountpointBroker:
         source_id: str = "raw-source",
         retain_in_backlog: bool = True,
     ) -> ValidatedRtcmFrame:
+        definition = self._require_mountpoint(mountpoint)
         try:
             validated = validate_rtcm_bytes(
-                raw_bytes, classification=classification, source_id=source_id
+                raw_bytes,
+                classification=classification,
+                source_id=source_id,
+                allow_research_validation=definition.experimental_vrs_only,
             )
         except FrameValidationError as exc:
             if "CRC-24Q" in str(exc):
@@ -192,7 +220,7 @@ class MountpointBroker:
                 self._diagnostics.record_rejected_frame()
             raise PublicationError(str(exc)) from exc
         return self.publish_validated(
-            mountpoint, validated, retain_in_backlog=retain_in_backlog
+            definition.name, validated, retain_in_backlog=retain_in_backlog
         )
 
     def publish_phase11_result(
@@ -332,10 +360,11 @@ class MountpointBroker:
         ):
             self._diagnostics.record_rejected_frame()
             raise PublicationError("experimental VRS artifact provenance is incomplete")
-        if artifact.mode != "VRS_EXPERIMENTAL":
+        if artifact.mode not in ("VRS_EXPERIMENTAL", "VRS_EXPERIMENTAL_FIXED"):
             self._diagnostics.record_rejected_frame()
             raise PublicationError(
-                f"experimental VRS artifact mode must be 'VRS_EXPERIMENTAL', got {artifact.mode!r}"
+                "experimental VRS artifact mode must be 'VRS_EXPERIMENTAL' or "
+                f"'VRS_EXPERIMENTAL_FIXED', got {artifact.mode!r}"
             )
         if artifact.generation_status != str(GenerationStatus.ENCODED):
             self._diagnostics.record_rejected_frame()

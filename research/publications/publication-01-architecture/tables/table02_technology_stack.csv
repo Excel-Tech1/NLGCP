@@ -1,0 +1,10 @@
+Layer,Technology_Version,Pinned_Provenance,Deployment_Role
+GNSS Core,RTKLIB v2.4.2-p13 (unmodified),Commit 71db0ffa; rnx2rtkp b4a96cd0; convbin b575f81e,"Offline RTK, RTCM conversion, str2str/rtkrcv"
+Geodetic Truth,PRIDE PPP-AR 3.2.8 (unmodified),Commit 4907bfe5; pdp3 9e526f55,Offline station coordinates & ZTD truth
+Non-RTKLIB Decoders,ESA gLAB 6.0.0; pyrtcm 1.2.1; clean-room spec_decoder,gLAB ca530155; input.c 16fd82ea,Independent RTCM 3.2 cross-validation
+RINEX Compression,CRX2RNX ver.4.2.0,SHA-256 450dc590,Read-only Hatanaka *.24D.Z staging
+Research & Control API,"Python 3.12.3, FastAPI 0.141.1, NumPy 2.5.3",python:3.12-slim USER 65532,15 read-only GET endpoints; 14 research packages
+Persistent Ingestor,Go 1.24 / go1.25.6 (zero external deps),alpine:3.22 USER nlgcp,13 NTRIP client modules; SEC-05 health boundary
+Native Engine Stub,"C17 / C++20, CMake 3.28.3, gcc 13.3.0",CMakeLists.txt f1571414,Phase 1 health stub only (nrtk-engine)
+Frontend,"Next.js 16.3.2, React 19.2.8, TypeScript 6.0.3",node:20-alpine USER node,Mission Control 2.0 (8 routes) & CP-01 demo (11 routes)
+Data & Messaging,"PostGIS 17-3.5, NATS 2.11-alpine, Redis 8-alpine",compose.yml 0edcb909 (127.0.0.1),"12 domain tables, 13 CHECKs; JetStream; Redis unused"

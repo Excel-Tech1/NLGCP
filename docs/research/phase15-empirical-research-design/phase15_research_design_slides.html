@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NLGCP Phase 15 — Empirical Research Design &amp; Experimental Protocol</title>
+  <style>
+    /* =========================================================================
+       GEODESY ART DIRECTION — Topographic Observatory & Brass Monument Palette
+       Self-contained · Zero external dependencies · Print-to-PDF ready
+       ========================================================================= */
+    :root {
+      --bg-void: #081016;
+      --bg-plate: #0d1821;
+      --bg-card: #132330;
+      --bg-card-alt: #172b3a;
+      --grid-major: rgba(92, 148, 178, 0.16);
+      --grid-minor: rgba(92, 148, 178, 0.06);
+      --border-hair: rgba(154, 190, 212, 0.22);
+      --border-brass: rgba(208, 162, 79, 0.48);
+
+      --ink-primary: #f1ede2;      /* Archival survey vellum */
+      --ink-secondary: #b7c8d4;    /* Cool slate ink */
+      --ink-muted: #7f98a9;        /* Graticule tick ink */
+
+      --brass: #d4a650;            /* Geodetic monument brass */
+      --brass-soft: rgba(212, 166, 80, 0.14);
+      --orbital: #3cc8b4;          /* IGS orbital teal */
+      --orbital-soft: rgba(60, 200, 180, 0.14);
+      --terracotta: #e27c4b;       /* Equatorial EIA contour */
+      --terracotta-soft: rgba(226, 124, 75, 0.15);
+      --crimson: #e05a5f;          /* Safety gate / FORBIDDEN */
+      --crimson-soft: rgba(224, 90, 95, 0.16);
+
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --slide-w: min(94vw, 1280px);
+      --slide-h: min(86vh, 720px);
+      --radius: 4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at 18% 12%, #132533 0%, var(--bg-void) 72%);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Topographic Contour & WGS84 Graticule Backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+      opacity: 0.7;
+      z-index: 0;
+    }
+
+    /* Shell Chrome */
+    .deck-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-rows: 42px 1fr 44px;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--border-hair);
+      background: rgba(8, 16, 22, 0.88);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .top-bar .datum-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-secondary);
+    }
+
+    .monument-dot {
+      width: 8px;
+      height: 8px;
+      border: 1.5px solid var(--brass);
+      transform: rotate(45deg);
+      display: inline-block;
+    }
+
+    .safety-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border: 1px solid rgba(224, 90, 95, 0.55);
+      background: var(--crimson-soft);
+      color: #ffb8bb;
+      border-radius: 2px;
+      font-weight: 600;
+      font-size: 10px;
+    }
+
+    /* Main Stage */
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 14px 22px;
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      background:
+        linear-gradient(160deg, rgba(19, 35, 48, 0.96) 0%, rgba(11, 22, 31, 0.98) 100%);
+      border: 1px solid var(--border-hair);
+      box-shadow:
+        0 28px 64px rgba(0, 0, 0, 0.58),
+        inset 0 0 0 1px rgba(212, 166, 80, 0.09);
+      position: relative;
+      padding: 34px 44px 36px;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: plateIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes plateIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Corner Survey Registration Marks */
+    .slide::before,
+    .slide::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+      border-color: var(--brass);
+      border-style: solid;
+      opacity: 0.72;
+    }
+    .slide::before {
+      top: 10px; left: 10px;
+      border-width: 1.5px 0 0 1.5px;
+    }
+    .slide::after {
+      bottom: 10px; right: 10px;
+      border-width: 0 1.5px 1.5px 0;
+    }
+
+    /* Graticule Marginalia Ticks */
+    .plate-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--brass);
+      border-bottom: 1px solid var(--border-hair);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    .plate-meta .coord-stamp {
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .slide-title {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 2.5vw, 33px);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink-primary);
+      line-height: 1.15;
+    }
+
+    .slide-subtitle {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+      max-width: 90ch;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+      gap: 14px;
+    }
+
+    .slide-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border-hair);
+      padding-top: 8px;
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* Layout Primitives */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .grid-2-asym {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: rgba(19, 35, 48, 0.72);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .card.brass { border-top: 2px solid var(--brass); }
+    .card.orbital { border-top: 2px solid var(--orbital); }
+    .card.terracotta { border-top: 2px solid var(--terracotta); }
+    .card.crimson { border-top: 2px solid var(--crimson); }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--brass);
+    }
+    .card.orbital .card-kicker { color: var(--orbital); }
+    .card.terracotta .card-kicker { color: var(--terracotta); }
+    .card.crimson .card-kicker { color: #ff9c9f; }
+
+    .card h3 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .card p, .card li {
+      margin: 0;
+      font-size: 12.2px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    .card ul {
+      margin: 2px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Metric KPI Readouts */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi {
+      background: rgba(11, 22, 31, 0.82);
+      border: 1px solid var(--border-hair);
+      border-left: 3px solid var(--orbital);
+      padding: 10px 13px;
+      border-radius: 2px;
+    }
+    .kpi.brass { border-left-color: var(--brass); }
+    .kpi.terracotta { border-left-color: var(--terracotta); }
+    .kpi.crimson { border-left-color: var(--crimson); }
+    .kpi .val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.15;
+    }
+    .kpi .lbl {
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+    .kpi .note {
+      font-size: 10.8px;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    /* Compact Geodetic Data Tables */
+    table.geo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.4px;
+      line-height: 1.35;
+    }
+    table.geo-table th {
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--brass);
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1.5px solid var(--border-brass);
+      background: rgba(11, 22, 31, 0.72);
+    }
+    table.geo-table td {
+      padding: 6.5px 9px;
+      border-bottom: 1px solid rgba(154, 190, 212, 0.12);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+    table.geo-table tr:nth-child(even) td {
+      background: rgba(19, 35, 48, 0.34);
+    }
+    table.geo-table td strong { color: var(--ink-primary); }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--orbital-soft); color: #7ef0df; border: 1px solid rgba(60, 200, 180, 0.4); }
+    .badge.brass { background: var(--brass-soft); color: #f2cf84; border: 1px solid var(--border-brass); }
+    .badge.warn { background: var(--terracotta-soft); color: #ffb28d; border: 1px solid rgba(226, 124, 75, 0.45); }
+    .badge.block { background: var(--crimson-soft); color: #ffb3b6; border: 1px solid rgba(224, 90, 95, 0.45); }
+
+    /* Title Slide Specific */
+    .title-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+    }
+    .title-hero h1 {
+      margin: 8px 0 12px;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 3.6vw, 46px);
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+    .title-hero h1 span { color: var(--brass); }
+    .title-lead {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      margin: 0 0 18px;
+    }
+    .title-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .title-meta-item {
+      border-left: 2px solid var(--border-brass);
+      padding-left: 10px;
+    }
+    .title-meta-item .k {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+    .title-meta-item .v {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-primary);
+      margin-top: 2px;
+    }
+
+    .svg-frame {
+      background: rgba(8, 16, 22, 0.72);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .svg-caption {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Bottom Controls */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      border-top: 1px solid var(--border-hair);
+      background: rgba(8, 16, 22, 0.9);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.geo-btn {
+      appearance: none;
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hair);
+      border-radius: 3px;
+      padding: 5px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    button.geo-btn:hover:not(:disabled) {
+      border-color: var(--brass);
+      background: var(--bg-card-alt);
+    }
+    button.geo-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .progress-track {
+      flex: 1;
+      max-width: 340px;
+      height: 4px;
+      background: rgba(154, 190, 212, 0.16);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--orbital), var(--brass));
+      width: 8.33%;
+      transition: width 220ms ease;
+    }
+
+    .kbd-hint {
+      color: var(--ink-muted);
+      font-size: 10px;
+    }
+
+    /* Overview Grid Mode */
+    body.overview-mode .stage {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+      align-content: start;
+      padding: 20px;
+    }
+    body.overview-mode .slide {
+      display: flex !important;
+      width: 100%;
+      height: 230px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+    body.overview-mode .slide:hover {
+      border-color: var(--brass);
+      transform: translateY(-2px);
+    }
+    body.overview-mode .slide .slide-body,
+    body.overview-mode .slide .title-hero {
+      transform: scale(0.54);
+      transform-origin: top left;
+      width: 185%;
+      pointer-events: none;
+    }
+    body.overview-mode .slide.active {
+      outline: 2px solid var(--brass);
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .callout {
+      padding: 9px 13px;
+      border-left: 3px solid var(--brass);
+      background: var(--brass-soft);
+      font-size: 11.8px;
+      color: var(--ink-primary);
+      line-height: 1.42;
+    }
+    .callout.crimson {
+      border-left-color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+    .callout.orbital {
+      border-left-color: var(--orbital);
+      background: var(--orbital-soft);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide.active { animation: none; }
+      .progress-fill, button.geo-btn { transition: none; }
+    }
+
+    @media print {
+      html, body { height: auto; overflow: visible; background: #ffffff; color: #111b22; }
+      body::before, .top-bar, .bottom-bar { display: none !important; }
+      .deck-shell { display: block; height: auto; }
+      .stage { display: block; padding: 0; overflow: visible; }
+      .slide {
+        display: flex !important;
+        width: 100%;
+        height: 100vh;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none;
+        border: 1px solid #9ab0be;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      color: #e6eef4;
+      background: rgba(154, 190, 212, 0.11);
+      padding: 1px 4px;
+      border-radius: 2px;
+      border: 1px solid rgba(154, 190, 212, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <!-- Top Geodetic Telemetry Bar -->
+    <header class="top-bar" aria-label="Presentation Header">
+      <div class="datum-tag">
+        <span class="monument-dot" aria-hidden="true"></span>
+        <span>NLGCP // PHASE 15 EMPIRICAL RESEARCH DESIGN</span>
+        <span>·</span>
+        <span>DATUM: IGS20 / IGS08 (WGS84 ENU)</span>
+      </div>
+      <div class="safety-pill" role="status">
+        OPERATIONAL APPROVAL: FORBIDDEN · RESEARCH DESIGN ONLY (NO PHASE 16 EXECUTED)
+      </div>
+    </header>
+
+    <!-- Main Slide Stage -->
+    <main class="stage" id="stage" aria-live="polite">
+
+      <!-- =====================================================================
+           SLIDE 01 — TITLE PLATE
+           ===================================================================== -->
+      <section class="slide active" data-coord="09°01'39.6&quot;N  007°29'10.8&quot;E · H 532.6 m">
+        <div class="plate-meta">
+          <span>PLATE 01 // RESEARCH PROGRAMME BRIEFING</span>
+          <span class="coord-stamp">COMMIT 27fb3b7 · PHASE 14D CLOSURE VERIFIED</span>
+        </div>
+
+        <div class="title-hero">
+          <div>
+            <span class="badge brass">PHASE 15 · EMPIRICAL RESEARCH DESIGN &amp; PROTOCOL</span>
+            <h1>Nigeria GNSS Correction Platform <span>(NLGCP)</span></h1>
+            <p class="title-lead">
+              A reproducible, multi-tier empirical research programme translating NLGCP software,
+              archived Nigerian CORS processing, RTCM 3.2 integrity auditing, and blind false-fix protection
+              into publishable geodetic and systems science.
+            </p>
+            <div class="title-meta-grid">
+              <div class="title-meta-item">
+                <div class="k">Scientific Baseline</div>
+                <div class="v">Phase 14D Closure: ACCEPTED WITH LIMITS</div>
+              </div>
+              <div class="title-meta-item">
+                <div class="k">Experimental Architecture</div>
+                <div class="v">Phases 16.1 (SW) · 16.2 (CORS) · 16.3 (Field)</div>
+              </div>
+              <div class="title-meta-item">
+                <div class="k">Independent Truth Engine</div>
+                <div class="v">PRIDE PPP-AR 3.2.8 (&lt;0.6–3.0 mm 3D)</div>
+              </div>
+              <div class="title-meta-item">
+                <div class="k">Protocol Status</div>
+                <div class="v">2026-12-04 · Supervisor Review Ready</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Geodetic Triangulation Plate SVG (Verified Nigerian CORS Coordinates) -->
+          <div class="svg-frame">
+            <svg viewBox="0 0 520 360" width="100%" role="img" aria-label="Nigeria NIGNET verified CORS triangulation map">
+              <defs>
+                <pattern id="smallGrid" width="26" height="26" patternUnits="userSpaceOnUse">
+                  <path d="M 26 0 L 0 0 0 26" fill="none" stroke="rgba(92,148,178,0.12)" stroke-width="0.7" />
+                </pattern>
+                <radialGradient id="eiaGlow" cx="55%" cy="68%" r="55%">
+                  <stop offset="0%" stop-color="rgba(226,124,75,0.22)" />
+                  <stop offset="100%" stop-color="rgba(226,124,75,0)" />
+                </radialGradient>
+              </defs>
+              <rect x="0" y="0" width="520" height="360" fill="#09131b" />
+              <rect x="40" y="25" width="440" height="300" fill="url(#smallGrid)" stroke="rgba(154,190,212,0.26)" stroke-width="1" />
+              <ellipse cx="270" cy="245" rx="190" ry="72" fill="url(#eiaGlow)" />
+
+              <!-- Lat/Lon Graticule Lines -->
+              <g stroke="rgba(154,190,212,0.16)" stroke-width="0.7" stroke-dasharray="3,3">
+                <line x1="108" y1="25" x2="108" y2="325" />
+                <line x1="210" y1="25" x2="210" y2="325" />
+                <line x1="311" y1="25" x2="311" y2="325" />
+                <line x1="413" y1="25" x2="413" y2="325" />
+                <line x1="40" y1="82" x2="480" y2="82" />
+                <line x1="40" y1="168" x2="480" y2="168" />
+                <line x1="40" y1="254" x2="480" y2="254" />
+              </g>
+              <g fill="#7f98a9" font-family="ui-monospace, monospace" font-size="9">
+                <text x="102" y="342">4°E</text><text x="204" y="342">7°E</text>
+                <text x="303" y="342">10°E</text><text x="405" y="342">13°E</text>
+                <text x="10" y="85">12°N</text><text x="14" y="171">9°N</text><text x="14" y="257">6°N</text>
+              </g>
+
+              <!-- 2011 Enclosing Quad Hull (ABUZ-BKFP-UNEC-CGGT) around OSGF -->
+              <polygon points="231,106 115,69 226,241 281,136"
+                fill="rgba(60,200,180,0.08)" stroke="#3cc8b4" stroke-width="1.2" stroke-dasharray="5,4" />
+
+              <!-- Verified Phase 14D Baselines -->
+              <!-- CGGT (281,136) -> OSGF (226,167) 216.291 km -->
+              <line x1="281" y1="136" x2="226" y2="167" stroke="#d4a650" stroke-width="2.4" />
+              <!-- EKAK (240,292) -> PHRI (209,288) 105.553 km -->
+              <line x1="240" y1="292" x2="209" y2="288" stroke="#e27c4b" stroke-width="2.6" />
+              <!-- Secondary 2024 vectors -->
+              <line x1="226" y1="167" x2="416" y2="87" stroke="rgba(212,166,80,0.35)" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="226" y1="167" x2="209" y2="288" stroke="rgba(226,124,75,0.4)" stroke-width="1" stroke-dasharray="3,3" />
+
+              <!-- Triangulation Monument Symbols (True Lat/Lon) -->
+              <g font-family="ui-monospace, monospace" font-size="9.5">
+                <!-- BKFP -->
+                <polygon points="115,63 120,73 110,73" fill="#3cc8b4" /><text x="124" y="72" fill="#b7c8d4">BKFP</text>
+                <!-- ABUZ -->
+                <polygon points="231,100 236,110 226,110" fill="#3cc8b4" /><text x="239" y="106" fill="#b7c8d4">ABUZ</text>
+                <!-- MGBO / MDGR -->
+                <polygon points="416,81 421,91 411,91" fill="#d4a650" /><text x="372" y="76" fill="#f1ede2">MGBO / MDGR</text>
+                <!-- FUTY -->
+                <polygon points="395,152 400,162 390,162" fill="#3cc8b4" /><text x="404" y="160" fill="#b7c8d4">FUTY</text>
+                <!-- CGGT -->
+                <circle cx="281" cy="136" r="7" fill="none" stroke="#d4a650" stroke-width="1.2" />
+                <polygon points="281,130 286,140 276,140" fill="#d4a650" />
+                <text x="292" y="139" fill="#f2cf84" font-weight="700">CGGT (2011 Base)</text>
+                <!-- OSGF / ABFC -->
+                <circle cx="226" cy="167" r="7" fill="none" stroke="#3cc8b4" stroke-width="1.2" />
+                <polygon points="226,161 231,171 221,171" fill="#3cc8b4" />
+                <text x="122" y="170" fill="#7ef0df" font-weight="700">OSGF / ABFC</text>
+                <!-- ULAG -->
+                <polygon points="87,233 92,243 82,243" fill="#3cc8b4" /><text x="68" y="255" fill="#b7c8d4">ULAG</text>
+                <!-- UNEC -->
+                <polygon points="226,235 231,245 221,245" fill="#3cc8b4" /><text x="236" y="244" fill="#b7c8d4">UNEC</text>
+                <!-- EKAK -->
+                <circle cx="240" cy="292" r="7" fill="none" stroke="#e27c4b" stroke-width="1.2" />
+                <polygon points="240,286 245,296 235,296" fill="#e27c4b" />
+                <text x="251" y="297" fill="#ffb28d" font-weight="700">EKAK00NGA</text>
+                <!-- PHRI -->
+                <circle cx="209" cy="288" r="7" fill="none" stroke="#e27c4b" stroke-width="1.2" />
+                <polygon points="209,282 214,292 204,292" fill="#e27c4b" />
+                <text x="120" y="292" fill="#ffb28d" font-weight="700">PHRI00NGA</text>
+              </g>
+
+              <!-- Baseline Distance Callouts -->
+              <rect x="292" y="178" width="174" height="44" rx="3" fill="rgba(8,16,22,0.88)" stroke="rgba(212,166,80,0.45)" />
+              <text x="301" y="195" fill="#f2cf84" font-family="ui-monospace, monospace" font-size="9.5">2011: CGGT→OSGF 216.3 km</text>
+              <text x="301" y="211" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="9.5">2024: EKAK→PHRI 105.6 km</text>
+
+              <!-- Compass North Arrow -->
+              <g transform="translate(454,54)">
+                <line x1="0" y1="16" x2="0" y2="-12" stroke="#d4a650" stroke-width="1.3" />
+                <polygon points="0,-16 4,-8 -4,-8" fill="#d4a650" />
+                <text x="-4" y="-19" fill="#d4a650" font-family="ui-monospace, monospace" font-size="9">N</text>
+              </g>
+            </svg>
+            <div class="svg-caption">Verified NIGNET Geodetic Coordinates (IGS08 / IGS20) · 2011 Quad Hull &amp; 2024 Baselines</div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>NLGCP · Empirical Research Design &amp; Experimental Protocol</span>
+          <span>SLIDE 01 / 12 · PRESS → OR SPACE TO ADVANCE · O FOR OVERVIEW</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 02 — PRELIMINARY AUDIT & VERIFIED BASELINE
+           ===================================================================== -->
+      <section class="slide" data-coord="AUDIT BASELINE · HEAD 27fb3b7">
+        <div class="plate-meta">
+          <span>PLATE 02 // PART 1: PRELIMINARY REPOSITORY &amp; RESEARCH AUDIT</span>
+          <span class="coord-stamp">SOURCE-VERIFIED · ZERO ASSUMPTIONS</span>
+        </div>
+        <h2 class="slide-title">Actual Research Baseline: Verified vs. Unverified Boundaries</h2>
+        <p class="slide-subtitle">
+          Cross-checking repository code, Git branches, test suites, and archive manifests established an honest seven-tier baseline prior to Phase 15 design.
+        </p>
+
+        <div class="slide-body">
+          <table class="geo-table">
+            <thead>
+              <tr>
+                <th style="width: 24%;">Baseline Tier</th>
+                <th style="width: 58%;">Cross-Checked Evidence in Repository (HEAD 27fb3b7)</th>
+                <th style="width: 18%;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Developed Software</strong></td>
+                <td>Phases 2–14D monorepo: Phase 4 QC, Phase 6/B-05 causal atmosphere, Phase 7 Fixed-VRS &amp; 2-ZWD Network IAR (<code>network_iar.py</code>), <code>FalseFixGuard</code>, Phase 11/B-06 RTCM 3.2 encoders + <code>spec_decoder.py</code>, Phase 12 loopback NTRIP caster/client, Phase 14C/D validation engine, B-00 <code>nlgcp archive</code> CLI.</td>
+                <td><span class="badge ok">COMPLETE (LAB)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Archived-Data Validated</strong></td>
+                <td>PRIDE PPP-AR 3.2.8 verified <code>9/9</code> Mar 2011 (<code>IGS05</code>), <code>8/9</code> Dec 2011 (<code>IGS08</code>), <code>4/4</code> Jan 2024 (<code>IGS20</code>); <code>583/583</code> exact zero N1 triangle closures; Phase 14D <code>16×24h</code> runs (<code>2,880/2,880</code> ep); 3-decoder audit (<code>spec_decoder</code>, <code>RTKLIB</code>, <code>ESA gLAB</code> <code>1005/1006</code>).</td>
+                <td><span class="badge ok">VERIFIED</span></td>
+              </tr>
+              <tr>
+                <td><strong>Simulated / Replayed Only</strong></td>
+                <td>Loopback <code>127.0.0.1</code> NTRIP v2.0 streaming (<code>248–343 KB/s</code>, <code>0</code> drops), Phase 14B replay, synthetic unit/fault tests (<code>SYNTHETIC TEST DATA</code>), Phase 14D diagnostic Configs C/D1/D2, E2E-01 local Compose stack.</td>
+                <td><span class="badge brass">LAB / LOOPBACK</span></td>
+              </tr>
+              <tr>
+                <td><strong>Uncommitted Working Tree</strong></td>
+                <td>Branch <code>phase14/multignss-realtime-ntrip-validation</code> holds <strong>uncommitted, unaudited Phase 14E draft code</strong> (<code>multignss_rtcm.py</code>, <code>realtime_streaming.py</code>, <code>expected_epochs</code> diff). <strong>Excluded from verified baseline.</strong></td>
+                <td><span class="badge warn">DRAFT · GATED</span></td>
+              </tr>
+              <tr>
+                <td><strong>Physical Rover &amp; Live Ops</strong></td>
+                <td>Commercial rover hardware (<code>BLOCKED_HARDWARE_ACCESS</code>), live Nigerian CORS (<code>NIGNET</code>/<code>SOGPOS</code>/<code>CORSLocate</code> = <code>BLOCKED_EXTERNAL_ACCESS</code>), <code>7</code> open security items (<code>SEC-01..13</code>), <code>OPERATIONAL_APPROVED = FORBIDDEN</code>.</td>
+                <td><span class="badge block">BLOCKED</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="callout">
+            <strong>Documentation Currency Finding:</strong> B-00 summary registers (<code>DATASET_CATALOGUE.md</code>, <code>LIMITATIONS_REGISTER.md</code>, <code>PUBLICATION_EVIDENCE_MAP.md</code>) were last updated <code>2026-11-26</code> (pre-B-03/14D). Per Part 14 safety rules, existing files were <em>not</em> overwritten; exact reconciliation edits are queued for authorization.
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_research_design.md §1 · phase15_research_evidence_register.md (REG-01..03, REG-21)</span>
+          <span>SLIDE 02 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 03 — PHASE 14D CLOSURE EVIDENCE & PRESERVED LIMITS
+           ===================================================================== -->
+      <section class="slide" data-coord="PHASE 14D AUDIT · 2,880 EPOCHS × 16 RUNS">
+        <div class="plate-meta">
+          <span>PLATE 03 // PHASE 14D SCIENTIFIC CLOSURE AUDIT (PRESERVED FINDINGS)</span>
+          <span class="coord-stamp">VERDICT: ACCEPTED WITH DOCUMENTED LIMITATIONS</span>
+        </div>
+        <h2 class="slide-title">What Phase 14D Proved — and What It Explicitly Did Not Prove</h2>
+        <p class="slide-subtitle">
+          Every Phase 14D closure boundary is preserved verbatim: parity is not absolute accuracy, positioning availability is not FIX availability, and offline loopback is not field validation.
+        </p>
+
+        <div class="slide-body">
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="val">0.57–5.31 mm</div>
+              <div class="lbl">RTCM vs. Direct H Diff RMS</div>
+              <div class="note"><code>est-stec</code> (<code>2011</code> &amp; <code>2024</code>, sta/kin) · Parity ≠ absolute accuracy</div>
+            </div>
+            <div class="kpi brass">
+              <div class="val">19.5–37.0%</div>
+              <div class="lbl">Guard-Validated FIX Avail.</div>
+              <div class="note"><code>est-stec</code> (<code>0.0%</code> under <code>brdc_saas</code>) · Pos avail <code>100%</code> ≠ FIX</div>
+            </div>
+            <div class="kpi">
+              <div class="val">49 / 49 (100%)</div>
+              <div class="lbl">True False Fixes Blocked</div>
+              <div class="note">Up to <code>10.16 m</code> 3D blocked · <code>0 / 6,191</code> accepted escapes</div>
+            </div>
+            <div class="kpi crimson">
+              <div class="val">0.047–0.062 mm</div>
+              <div class="lbl">RTCM 1005 ARP Error</div>
+              <div class="note"><code>100%</code> byte-exact loopback (<code>2,881/2,881</code>) · GPS L1/L2 only</div>
+            </div>
+          </div>
+
+          <div class="grid-2-asym">
+            <!-- SVG: G04 Knife-Edge GF Quantization Crossing -->
+            <div class="svg-frame">
+              <svg viewBox="0 0 540 195" width="100%" role="img" aria-label="G04 01:06:00 UTC GF cycle-slip threshold crossing diagram">
+                <rect x="0" y="0" width="540" height="195" fill="#09131b" />
+                <!-- Axes -->
+                <line x1="60" y1="24" x2="60" y2="160" stroke="#7f98a9" stroke-width="1" />
+                <line x1="60" y1="160" x2="515" y2="160" stroke="#7f98a9" stroke-width="1" />
+                <!-- 0.050000 m Threshold Line -->
+                <line x1="60" y1="84" x2="515" y2="84" stroke="#e05a5f" stroke-width="1.6" stroke-dasharray="6,4" />
+                <text x="330" y="76" fill="#ff9c9f" font-family="ui-monospace, monospace" font-size="10" font-weight="700">RTKLIB pos2-slipthres = 0.050000 m</text>
+
+                <!-- Bars comparing ΔGF -->
+                <!-- Raw RINEX: +0.050272 m (above threshold -> slip triggered) -->
+                <rect x="100" y="54" width="84" height="106" fill="rgba(226,124,75,0.34)" stroke="#e27c4b" stroke-width="1.5" />
+                <text x="103" y="47" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="10">+0.050272 m</text>
+                <text x="103" y="175" fill="#b7c8d4" font-family="ui-monospace, monospace" font-size="9.5">Raw RINEX</text>
+                <text x="108" y="114" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="9">SLIP = TRUE</text>
+
+                <!-- After MSM4 DF401 alone: +0.049895 m -->
+                <rect x="225" y="96" width="84" height="64" fill="rgba(212,166,80,0.28)" stroke="#d4a650" stroke-width="1.5" />
+                <text x="226" y="111" fill="#f2cf84" font-family="ui-monospace, monospace" font-size="10">+0.049895 m</text>
+                <text x="224" y="175" fill="#b7c8d4" font-family="ui-monospace, monospace" font-size="9.5">MSM4 DF401</text>
+                <text x="231" y="132" fill="#f2cf84" font-family="ui-monospace, monospace" font-size="9">-0.377 mm</text>
+
+                <!-- After convbin RINEX 3.02: +0.049838 m -->
+                <rect x="350" y="104" width="84" height="56" fill="rgba(60,200,180,0.26)" stroke="#3cc8b4" stroke-width="1.5" />
+                <text x="351" y="120" fill="#7ef0df" font-family="ui-monospace, monospace" font-size="10">+0.049838 m</text>
+                <text x="348" y="175" fill="#b7c8d4" font-family="ui-monospace, monospace" font-size="9.5">convbin RNX3</text>
+                <text x="356" y="140" fill="#7ef0df" font-family="ui-monospace, monospace" font-size="9">SLIP = FALSE</text>
+
+                <text x="66" y="20" fill="#f1ede2" font-family="ui-monospace, monospace" font-size="10">G04 @ 2024-01-26T01:06:00Z (Zero Physical Slip · 6 Knife-Edge Crossings 01:06–02:41Z)</text>
+              </svg>
+              <div class="svg-caption">Phase 14D Closure Audit Causal Proof: Retain pos2-slipthres = 0.050 m; mandate est-stec on &gt;30 km equatorial baselines</div>
+            </div>
+
+            <div class="card crimson">
+              <div class="card-kicker">Preserved Limitations (Non-Negotiable)</div>
+              <h3>Seven Scientific Constraints Carried into Phase 15</h3>
+              <ul>
+                <li><strong>GPS L1/L2 only (<code>1005+1074</code>):</strong> GLONASS/Galileo &amp; <code>1006</code> height excluded in <code>27fb3b7</code>.</li>
+                <li><strong>Offline <code>30 s</code> batch via <code>convbin</code>:</strong> Not <code>1 Hz</code> live <code>rtkrcv</code> streaming.</li>
+                <li><strong>Sparse spacing (<code>105–216 km</code>):</strong> Bounds full-day FIX to <code>19.5%–37.0%</code>.</li>
+                <li><strong>2 dry-season historical dates:</strong> Cannot represent Nigeria's full climate/solar cycle.</li>
+                <li><strong><code>FalseFixGuard</code> limits:</strong> No live <code>ROTI</code>/<code>DOP</code> in <code>27fb3b7</code>; <code>len(epochs)</code> denominator caveat; empirically reduces risk without mathematical guarantee.</li>
+                <li><strong>Zero physical rover / live CORS / WAN tests</strong> conducted.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: docs/research/phase14d_scientific_closure_audit.md · phase15_validity_and_limitations.md §2</span>
+          <span>SLIDE 03 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 04 — CENTRAL RESEARCH PROBLEM & DIMENSION TRIAGE
+           ===================================================================== -->
+      <section class="slide" data-coord="EQUATORIAL ANOMALY · SPARSE GEOMETRY · CONSTRAINED IP">
+        <div class="plate-meta">
+          <span>PLATE 04 // PART 2: CENTRAL RESEARCH PROBLEM &amp; SCOPE TRIAGE</span>
+          <span class="coord-stamp">FOCUSED · MEASURABLE · NON-DILUTED</span>
+        </div>
+        <h2 class="slide-title">Nigeria's Four Geodetic Constraints &amp; Focused Research Triage</h2>
+        <p class="slide-subtitle">
+          Rather than diluting statistical power across all 11 candidate dimensions simultaneously, Phase 15 triages dimensions cleanly across primary empirical, secondary systems, and prospective field tracks.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="card brass">
+              <div class="card-kicker">Constraint 01</div>
+              <h3>Sparse CORS Spacing</h3>
+              <p>Verified NIGNET baselines span <strong>105–520+ km</strong>, exceeding classic <code>&lt;30 km</code> RTK decorrelation limits (Jatau et al., 2010; Henning, 2014).</p>
+            </div>
+            <div class="card terracotta">
+              <div class="card-kicker">Constraint 02</div>
+              <h3>Equatorial Atmosphere</h3>
+              <p>EIA TEC gradients &amp; post-sunset scintillation (<strong>ROTI up to 3.07 TECU/min</strong>) + <code>12.6 cm</code> coastal-Harmattan ZWD gradient (Bolaji et al., 2012).</p>
+            </div>
+            <div class="card orbital">
+              <div class="card-kicker">Constraint 03</div>
+              <h3>Constrained Cellular IP</h3>
+              <p>Peri-urban/rural 2G/3G/4G links impose tight bandwidth budgets, jitter, and drops that escalate correction <code>age_s</code> past <code>30 s</code>.</p>
+            </div>
+            <div class="card crimson">
+              <div class="card-kicker">Constraint 04</div>
+              <h3>False-Fix Hazard</h3>
+              <p>Unmodeled equatorial gradients trigger wrong-integer <code>Q=1</code> solutions (<code>&gt;10 m</code> 3D) requiring blind, auditable integrity guards.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card orbital">
+              <div class="card-kicker">Primary Track · PUB-2 (Core)</div>
+              <h3>Central Empirical Dimensions</h3>
+              <ul>
+                <li>RTCM 3.2 generation, CRC-24Q &amp; reconstruction fidelity</li>
+                <li>Direct RINEX vs. Single-Base RTCM vs. Fixed-VRS positioning</li>
+                <li>Wire bandwidth efficiency (<code>bit/s</code>, <code>MB/24h</code>)</li>
+                <li>Expected-epoch FIX% &amp; blind <code>FalseFixGuard</code> protection</li>
+              </ul>
+            </div>
+            <div class="card brass">
+              <div class="card-kicker">Secondary Track · PUB-3 (Systems)</div>
+              <h3>Resilience &amp; Multi-GNSS</h3>
+              <ul>
+                <li>Controlled synthetic WAN impairment (<code>2–32 kbps</code>, <code>0–2 s</code> RTT, <code>0–10%</code> loss, <code>15–120 s</code> drops)</li>
+                <li><code>1 Hz</code> high-rate bandwidth &amp; <code>age_s</code> survival curves</li>
+                <li>Multi-GNSS (<code>G+R+E</code>) RTCM expansion <em>(gated on 14E audit)</em></li>
+              </ul>
+            </div>
+            <div class="card terracotta">
+              <div class="card-kicker">Future Field · PUB-4 (Plan B)</div>
+              <h3>Physical Rover Validation</h3>
+              <ul>
+                <li>Authorized Nigerian CORS live ingestion</li>
+                <li>Commercial multi-GNSS rover interoperability (HIL)</li>
+                <li>ISO 17123-8 surveyed monument accuracy &amp; live cellular drops</li>
+                <li><strong>Non-blocking</strong> to Phases 16.1 &amp; 16.2</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_research_design.md §2.1–2.4 · Out of scope: TLS/IAM production ops, billing, OPERATIONAL_APPROVED</span>
+          <span>SLIDE 04 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 05 — OBJECTIVES, RQS & TESTABLE HYPOTHESES
+           ===================================================================== -->
+      <section class="slide" data-coord="TRACEABILITY SPINE · SO-1..5 → RQ-1..5 → H1..H5">
+        <div class="plate-meta">
+          <span>PLATE 05 // OBJECTIVES, RESEARCH QUESTIONS &amp; STATISTICAL HYPOTHESES</span>
+          <span class="coord-stamp">100% MEASURABLE · ZERO VAGUE CLAIMS</span>
+        </div>
+        <h2 class="slide-title">End-to-End Traceability: Objectives → RQs → Hypotheses</h2>
+        <p class="slide-subtitle">
+          Every specific objective maps to a measurable research question, an explicit hypothesis (where comparative testing is appropriate), concrete Phase 16 experiments, and a target publication.
+        </p>
+
+        <div class="slide-body">
+          <table class="geo-table">
+            <thead>
+              <tr>
+                <th style="width: 8%;">Obj / RQ</th>
+                <th style="width: 34%;">Measurable Focus</th>
+                <th style="width: 34%;">Testable Hypothesis (Null / Criterion)</th>
+                <th style="width: 14%;">Experiments</th>
+                <th style="width: 10%;">Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SO-1<br/>RQ-1</strong></td>
+                <td>RTCM 3.2 integrity, observation reconstruction, and Direct-vs-RTCM positioning parity + quantization boundaries.</td>
+                <td><strong>H1 (Non-Inferiority):</strong> Under <code>est-stec</code> (<code>slipthres=0.050 m</code>), upper 95% MBB CI of matched RMS<sub>&Delta;H</sub> &lt; &Delta;<sub>eq</sub> = 10 mm.</td>
+                <td class="mono">16.1-01..03<br/>16.2-01</td>
+                <td><span class="badge ok">PUB-2</span></td>
+              </tr>
+              <tr>
+                <td><strong>SO-2<br/>RQ-2</strong></td>
+                <td>Wire bitrate (<code>bit/s</code>), <code>B/ep</code>, <code>MB/24h</code>, and compute overhead across RTCM profiles, cadences, and constellations.</td>
+                <td><em>Descriptive engineering profiling &amp; Pareto frontier</em> (no contrived null hypothesis; exact wire byte accounting).</td>
+                <td class="mono">16.1-04<br/>16.1-10<br/>16.2-04</td>
+                <td><span class="badge ok">PUB-2/3</span></td>
+              </tr>
+              <tr>
+                <td><strong>SO-3<br/>RQ-3</strong></td>
+                <td>Multi-season Nigerian positioning error, expected-epoch FIX availability, Fixed-VRS vs. Single-Base, and <code>FalseFixGuard</code> integrity.</td>
+                <td><strong>H2:</strong> <code>est-stec</code> cuts 3D error &amp; raises FIX% vs. <code>brdc_saas</code>.<br/><strong>H3:</strong> Blind <code>FalseFixGuard</code> cuts false-fix rate vs. raw <code>Q=1</code>.</td>
+                <td class="mono">16.1-08..09<br/>16.2-01..05</td>
+                <td><span class="badge ok">PUB-2</span></td>
+              </tr>
+              <tr>
+                <td><strong>SO-4<br/>RQ-4</strong></td>
+                <td>Controlled synthetic WAN impairment (<code>age_s</code>, continuity, recovery) &amp; multi-GNSS (<code>G+R+E</code>) FIX gain.</td>
+                <td><strong>H4:</strong> Monotonic degradation across loss/latency sweep.<br/><strong>H5 (Gated 14E):</strong> <code>G+R+E</code> raises FIX% vs. GPS-only.</td>
+                <td class="mono">16.1-05..07<br/>16.1-10</td>
+                <td><span class="badge brass">PUB-3</span></td>
+              </tr>
+              <tr>
+                <td><strong>SO-5<br/>RQ-5</strong></td>
+                <td>Prospective physical Nigerian CORS-to-rover field validation against 24h static <code>PRIDE PPP-AR</code> monument truth.</td>
+                <td><em>Prospective ISO 17123-8 field protocol</em> (executed only after hardware, CORS MoU, <code>SEC-01..10</code>, and permits).</td>
+                <td class="mono">16.3-01..04</td>
+                <td><span class="badge warn">PUB-4</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_research_design.md §2.6–2.8, §4 · Δ_eq = 10 mm justified by RTCM MSM4 0.558 mm LSB &amp; NGS RTK noise floor</span>
+          <span>SLIDE 05 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 06 — CONCEPTUAL & EXPERIMENTAL FRAMEWORK
+           ===================================================================== -->
+      <section class="slide" data-coord="CAUSAL ARCHITECTURE · IV → NLGCP → DV (CONTROLLED)">
+        <div class="plate-meta">
+          <span>PLATE 06 // PART 3: CONCEPTUAL &amp; EXPERIMENTAL VARIABLE FRAMEWORK</span>
+          <span class="coord-stamp">MEASURABLE WITH EXISTING INFRASTRUCTURE</span>
+        </div>
+        <h2 class="slide-title">Conceptual Causal Model &amp; Variable Operationalization</h2>
+        <p class="slide-subtitle">
+          Isolating causal effects of correction architecture, message profile, and network conditions while holding reference frames, solver binaries, and observation windows strictly constant.
+        </p>
+
+        <div class="slide-body">
+          <!-- Causal Pipeline SVG -->
+          <div class="svg-frame" style="padding: 12px 14px;">
+            <svg viewBox="0 0 1120 225" width="100%" role="img" aria-label="NLGCP conceptual experimental framework diagram">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a650" />
+                </marker>
+                <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#3cc8b4" />
+                </marker>
+              </defs>
+
+              <!-- Box 1: IVs -->
+              <rect x="10" y="14" width="265" height="196" rx="4" fill="#132330" stroke="#d4a650" stroke-width="1.4" />
+              <text x="24" y="34" fill="#d4a650" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">INDEPENDENT VARIABLES (IV-01..08)</text>
+              <g fill="#d9e4ec" font-family="system-ui, sans-serif" font-size="11.5">
+                <text x="24" y="58">• Architecture: Direct | SB-RTCM | Fixed-VRS</text>
+                <text x="24" y="80">• RTCM Profile: 1005/1006 + 1074 (+G/R/E)</text>
+                <text x="24" y="102">• Strategy: brdc_saas vs. est_stec (Sta/Kin)</text>
+                <text x="24" y="124">• Synthetic Net: 2–32 kbps, 0–2s RTT, 0–10%</text>
+                <text x="24" y="146">• Baseline Tier: &lt;30 | 105 | 216 | 471 km</text>
+                <text x="24" y="168">• Geometry: Interior Hull vs. Extrapolation</text>
+                <text x="24" y="190">• Diurnal / Seasonal ROTI &amp; ZWD Regimes</text>
+              </g>
+
+              <!-- Box 2: NLGCP System -->
+              <rect x="315" y="14" width="460" height="118" rx="4" fill="#0d1b26" stroke="#3cc8b4" stroke-width="1.5" />
+              <text x="330" y="34" fill="#3cc8b4" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">NLGCP PIPELINE UNDER EVALUATION</text>
+              <!-- 4 mini stages -->
+              <rect x="330" y="48" width="96" height="66" rx="3" fill="#162a39" stroke="rgba(60,200,180,0.4)" />
+              <text x="340" y="72" fill="#f1ede2" font-size="11" font-weight="600">Phase 4 QC</text>
+              <text x="340" y="88" fill="#9bb0be" font-size="9.5">Frame &amp; Coord</text>
+              <text x="340" y="102" fill="#9bb0be" font-size="9.5">Admission Gate</text>
+
+              <rect x="442" y="48" width="96" height="66" rx="3" fill="#162a39" stroke="rgba(60,200,180,0.4)" />
+              <text x="452" y="72" fill="#f1ede2" font-size="11" font-weight="600">RTCM 3.2 Gen</text>
+              <text x="452" y="88" fill="#9bb0be" font-size="9.5">Single-Base /</text>
+              <text x="452" y="102" fill="#9bb0be" font-size="9.5">Fixed-VRS IAR</text>
+
+              <rect x="554" y="48" width="96" height="66" rx="3" fill="#162a39" stroke="rgba(60,200,180,0.4)" />
+              <text x="564" y="72" fill="#f1ede2" font-size="11" font-weight="600">NTRIP v2.0</text>
+              <text x="564" y="88" fill="#9bb0be" font-size="9.5">Loopback /</text>
+              <text x="564" y="102" fill="#9bb0be" font-size="9.5">Impaired Proxy</text>
+
+              <rect x="666" y="48" width="96" height="66" rx="3" fill="#162a39" stroke="rgba(60,200,180,0.4)" />
+              <text x="676" y="72" fill="#f1ede2" font-size="11" font-weight="600">RTKLIB +</text>
+              <text x="676" y="88" fill="#f1ede2" font-size="11" font-weight="600">FalseFixGuard</text>
+              <text x="676" y="102" fill="#9bb0be" font-size="9.5">Blind Screening</text>
+
+              <!-- Arrows inside pipeline -->
+              <line x1="426" y1="81" x2="440" y2="81" stroke="#3cc8b4" stroke-width="1.4" marker-end="url(#arrTeal)" />
+              <line x1="538" y1="81" x2="552" y2="81" stroke="#3cc8b4" stroke-width="1.4" marker-end="url(#arrTeal)" />
+              <line x1="650" y1="81" x2="664" y2="81" stroke="#3cc8b4" stroke-width="1.4" marker-end="url(#arrTeal)" />
+
+              <!-- Box 3: Control Variables -->
+              <rect x="315" y="144" width="460" height="66" rx="4" fill="#132330" stroke="rgba(154,190,212,0.38)" stroke-dasharray="4,3" />
+              <text x="330" y="162" fill="#9bb0be" font-family="ui-monospace, monospace" font-size="10" font-weight="700">CONTROL VARIABLES HELD CONSTANT (CV-01..07)</text>
+              <text x="330" y="180" fill="#b7c8d4" font-size="11">Same-frame PRIDE PPP-AR truth · Pinned RTKLIB v2.4.2-p13 (b4a96cd0 / b575f81e)</text>
+              <text x="330" y="198" fill="#b7c8d4" font-size="11">elmask=15° · slipthres=0.050 m · maxage=30 s · Matched 24h UTC grid · Identical BRDC nav</text>
+
+              <!-- Box 4: DVs -->
+              <rect x="815" y="14" width="295" height="196" rx="4" fill="#132330" stroke="#e27c4b" stroke-width="1.4" />
+              <text x="829" y="34" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">DEPENDENT VARIABLES (DV-01..10)</text>
+              <g fill="#d9e4ec" font-family="system-ui, sans-serif" font-size="11.5">
+                <text x="829" y="58">• Positioning: E/N/U/H/V/3D (RMS, p95, Max)</text>
+                <text x="829" y="80">• Parity: Direct vs. RTCM matched diff (mm)</text>
+                <text x="829" y="102">• Availability: Pos% vs. Expected-Epoch FIX%</text>
+                <text x="829" y="124">• Integrity: FalseFixGuard Det% &amp; Escape Rate</text>
+                <text x="829" y="146">• RTCM: CRC-24Q, SHA-256, ARP &amp; Obs Δ (mm)</text>
+                <text x="829" y="168">• Network: bit/s, MB/24h, RTT, age_s, Recov.</text>
+                <text x="829" y="190">• Compute: CPU%, Peak RSS (MB), ms/epoch</text>
+              </g>
+
+              <!-- Main Connector Arrows -->
+              <line x1="275" y1="74" x2="312" y2="74" stroke="#d4a650" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="775" y1="74" x2="812" y2="74" stroke="#d4a650" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="545" y1="144" x2="545" y2="134" stroke="#9bb0be" stroke-width="1.4" stroke-dasharray="3,2" />
+            </svg>
+          </div>
+
+          <div class="grid-3">
+            <div class="card brass">
+              <div class="card-kicker">Confounder Control 01</div>
+              <h3>Equatorial Scintillation</h3>
+              <p>Stratify every positioning &amp; FIX metric into four 6h UTC windows + station <code>ROTI</code> quartiles; never pool quiet and disturbed hours blindly.</p>
+            </div>
+            <div class="card orbital">
+              <div class="card-kicker">Confounder Control 02</div>
+              <h3>Solar Cycle &amp; Hardware</h3>
+              <p>Separate <code>2011</code> (SC24) from <code>2024</code> (SC25) epochs; log receiver/antenna <code>DELTA H</code>, missing <code>S1/S2</code>, and excluded single-freq cell counts.</p>
+            </div>
+            <div class="card terracotta">
+              <div class="card-kicker">Confounder Control 03</div>
+              <h3>OS Jitter &amp; Overfitting</h3>
+              <p>Run <code>R = 5</code> repetitions for timing/impairment metrics (report Median/IQR/p95); freeze <code>FalseFixGuard</code> defaults before Phase 16.2 hold-out data.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_research_design.md §3 (Tables 3A–3D)</span>
+          <span>SLIDE 06 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 07 — PHASE 16.1: SOFTWARE-BASED EVALUATION
+           ===================================================================== -->
+      <section class="slide" data-coord="PHASE 16.1 · ZERO PHYSICAL HARDWARE REQUIRED">
+        <div class="plate-meta">
+          <span>PLATE 07 // PHASE 16.1: SOFTWARE-BASED EXPERIMENTAL EVALUATION</span>
+          <span class="coord-stamp">10 CONTROLLED LAB EXPERIMENTS · EXP-16.1-01..10</span>
+        </div>
+        <h2 class="slide-title">Phase 16.1 Protocol: Reproducible Software &amp; Impairment Suite</h2>
+        <p class="slide-subtitle">
+          Executes immediately on the existing workstation with zero hardware blockers, strictly separating authentic GNSS observation processing from synthetic network impairment.
+        </p>
+
+        <div class="slide-body">
+          <table class="geo-table">
+            <thead>
+              <tr>
+                <th style="width: 11%;">Exp ID</th>
+                <th style="width: 26%;">Experiment Scope</th>
+                <th style="width: 11%;">Data Tier</th>
+                <th style="width: 8%;">Reps</th>
+                <th style="width: 44%;">Primary Acceptance &amp; Scientific Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><strong>16.1-01</strong></td>
+                <td>RTCM 3.2 Generation &amp; Integrity</td>
+                <td><span class="badge ok">AUTH+NEG</span></td>
+                <td class="mono">3×</td>
+                <td><code>100%</code> CRC-24Q; bit-exact <code>SHA-256</code>; ARP <code>≤0.1 mm</code>; <code>DF400 ≤9 mm</code>, <code>DF401 ≤0.30 mm</code>.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-02</strong></td>
+                <td>Loopback NTRIP &amp; <code>convbin</code> Recon.</td>
+                <td><span class="badge brass">LOOPBACK</span></td>
+                <td class="mono">5× (1/5/10)</td>
+                <td><code>100%</code> byte-exact across <code>1, 5, 10</code> clients; <code>100%</code> reconstructed epochs; labelled loopback-only.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-03</strong></td>
+                <td>Paired Direct vs. RTCM Parity (<strong>H1</strong>)</td>
+                <td><span class="badge ok">AUTH</span></td>
+                <td class="mono">2×</td>
+                <td>Upper 95% MBB CI RMS<sub>&Delta;H</sub> &lt; 10 mm (<code>est-stec</code>); <code>-x 2</code> slip forensics on <code>brdc_saas</code>.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-04</strong></td>
+                <td>Wire Bandwidth &amp; Resource Profiling</td>
+                <td><span class="badge ok">AUTH</span></td>
+                <td class="mono">5×</td>
+                <td>Exact wire <code>bit/s</code>, <code>B/ep</code>, <code>MB/24h</code>, CPU%, peak RSS across message profiles &amp; ARP cadences.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-05</strong></td>
+                <td>Real-Time Loopback (<code>str2str</code>/<code>rtkrcv</code>)</td>
+                <td><span class="badge warn">GATED 14E</span></td>
+                <td class="mono">5×</td>
+                <td><code>≥99.5%</code> completeness, <code>0</code> CRC/out-of-order/orphans, <code>p95 ≤500 ms</code> local latency.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-06</strong></td>
+                <td>Synthetic BW Cap &amp; Latency Sweep (<strong>H4</strong>)</td>
+                <td><span class="badge warn">SYNTH NET</span></td>
+                <td class="mono">5× seeded</td>
+                <td><code>2–32 kbps</code>, <code>0–2000 ms</code> RTT response curves for <code>age_s</code>, FIX%, and kinematic H RMSE.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-07</strong></td>
+                <td>Synthetic Loss &amp; Outage Recovery (<strong>H4</strong>)</td>
+                <td><span class="badge warn">SYNTH NET</span></td>
+                <td class="mono">5× seeded</td>
+                <td><code>0.5–10%</code> loss &amp; <code>15–120 s</code> drops; <code>100%</code> auto-reconnect; Kaplan-Meier FIX recovery curves.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-08</strong></td>
+                <td>Strategy &amp; Fixed-VRS vs. Single-Base (<strong>H2</strong>)</td>
+                <td><span class="badge ok">AUTH</span></td>
+                <td class="mono">2×</td>
+                <td>Zero-leakage comparison (<code>brdc_saas</code>, <code>est_stec</code>, Float-VRS, Fixed-VRS <code>planar_lcm</code>/<code>idw2</code>).</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-09</strong></td>
+                <td><code>FalseFixGuard</code> Ablation &amp; ROC (<strong>H3</strong>)</td>
+                <td><span class="badge ok">AUTH</span></td>
+                <td class="mono">Corpus</td>
+                <td>Gate ablation (<code>ratio</code>, <code>ns</code>, <code>persistence</code>, <code>ROTI</code>, <code>DOP</code>), confusion matrix, causal latency.</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16.1-10</strong></td>
+                <td>Multi-GNSS RTCM (<code>G</code> vs <code>G+R+E</code>) (<strong>H5</strong>)</td>
+                <td><span class="badge warn">GATED 14E</span></td>
+                <td class="mono">2×</td>
+                <td>Tests <code>1006+1020+1074+1084+1094</code> bandwidth cost vs. expected-epoch FIX% gain.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_experimental_protocol.md §2 · Synthetic WAN runs explicitly tagged SYNTHETIC NETWORK IMPAIRMENT</span>
+          <span>SLIDE 07 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 08 — PHASE 16.2: ARCHIVED CORS & MULTI-SEASON EVALUATION
+           ===================================================================== -->
+      <section class="slide" data-coord="PHASE 16.2 · 1,290 LOCAL 2024 STATION-DAYS + PUBLIC IGS">
+        <div class="plate-meta">
+          <span>PLATE 08 // PHASE 16.2: ARCHIVED CORS &amp; ROVER DATA EVALUATION</span>
+          <span class="coord-stamp">CLOSING SINGLE-DAY &amp; BASELINE-LENGTH GAPS</span>
+        </div>
+        <h2 class="slide-title">Phase 16.2: Unlocking Multi-Season 2024 NIGNET &amp; IGS Controls</h2>
+        <p class="slide-subtitle">
+          Two dry-season historical dates (<code>2011-12-05</code>, <code>2024-01-26</code>) cannot represent Nigeria's entire GNSS environment. Phase 16.2 leverages 198 multi-station 2024 days already on disk plus public IGS benchmarks.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2-asym">
+            <div class="card orbital">
+              <div class="card-kicker">5-Experiment Archived Suite (EXP-16.2-01..05)</div>
+              <h3>Systematic Geographic, Seasonal &amp; Rate Expansion</h3>
+              <ul>
+                <li><strong><code>EXP-16.2-01</code> Multi-Season 2024 NIGNET (<code>≥12–16</code> days):</strong> Run <code>PRIDE PPP-AR 3.2.8</code> on already-archived 2024 days spanning Harmattan (Jan), Equinoxes (Mar/Sep), and Wet Monsoon (Jun/Jul); unlocks <code>M ≥ 12</code> independent days for Wilcoxon (<code>STAT-03</code>) &amp; H1/H2/H3.</li>
+                <li><strong><code>EXP-16.2-02</code> Baseline-Length Scaling (<code>&lt;30</code> to <code>471 km</code>):</strong> Pair public IGS <code>&lt;30 km</code> low-latitude control with <code>105.6 km</code> (<code>EKAK–PHRI</code>), <code>216.3 km</code> (<code>CGGT–OSGF</code>), and <code>470.9 km</code> (<code>ABFC–PHRI</code>) to fit <code>mm/km</code> scaling.</li>
+                <li><strong><code>EXP-16.2-03</code> Equatorial Diurnal &amp; <code>ROTI</code> Stratification:</strong> Quantify <code>00–06</code>, <code>06–12</code>, <code>12–18</code>, <code>18–24 UTC</code> scintillation &amp; <code>ZWD</code> impact on FIX continuity and <code>FalseFixGuard</code>.</li>
+                <li><strong><code>EXP-16.2-04</code> Authentic <code>1 Hz</code> High-Rate IGS Archive:</strong> Measure true <code>1 Hz</code> RTCM wire bitrate, <code>5 s</code> causal guard latency, and <code>15–60 s</code> outage recovery without rover hardware.</li>
+                <li><strong><code>EXP-16.2-05</code> Archived Kinematic Rover (Conditional):</strong> Evaluate dynamic rover trajectories if open/institutional Nigerian rover archives are secured.</li>
+              </ul>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="card brass">
+                <div class="card-kicker">11-Criterion Dataset Admission Gate</div>
+                <h3>Mandatory Pre-Flight Screening</h3>
+                <ul>
+                  <li>Geographic &amp; geomagnetic (EIA) metadata</li>
+                  <li>Baseline tier (<code>&lt;30</code>, <code>30–110</code>, <code>110–250</code>, <code>&gt;250 km</code>)</li>
+                  <li>Full <code>24 h</code> (<code>30 s</code>) or <code>≥2 h</code> (<code>1 Hz</code>); strict separation</li>
+                  <li>Phase 4 QC <code>ACCEPT</code> (<code>≥95%</code> completeness, dual-freq)</li>
+                  <li>Same-frame <code>PRIDE PPP-AR</code> / IGS SINEX truth (<code>&lt;5 mm</code>)</li>
+                  <li>Space-weather tagging (<code>Kp</code>, <code>F10.7</code>, <code>ROTI</code>, <code>ZWD</code>)</li>
+                  <li>Immutable SHA-256 registration in B-00 archive</li>
+                </ul>
+              </div>
+              <div class="callout orbital">
+                <strong>Zero-Cost Immediate Leverage:</strong> <code>${NLGCP_DATA_ROOT}</code> already holds <strong>1,290 canonical 2024 station-days</strong> (<code>198</code> days with <code>≥4</code> stations) and <code>220</code> validated BRDC nav files—requiring only free <code>WUM/IGS</code> precise products for <code>PRIDE PPP-AR</code> truth.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_experimental_protocol.md §3 · Existing 2011/2024 pairs preserved as historical anchor baselines</span>
+          <span>SLIDE 08 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 09 — PHASE 16.3: PROSPECTIVE PHYSICAL FIELD PROTOCOL
+           ===================================================================== -->
+      <section class="slide" data-coord="PHASE 16.3 · PROPOSED FIELD PROTOCOL · ISO 17123-8">
+        <div class="plate-meta">
+          <span>PLATE 09 // PHASE 16.3: PROSPECTIVE PHYSICAL CORS &amp; ROVER EVALUATION</span>
+          <span class="coord-stamp">STATUS: PROPOSED (NOT CONDUCTED · NON-BLOCKING)</span>
+        </div>
+        <h2 class="slide-title">Phase 16.3: ISO 17123-8 Field Protocol (Future Plan B)</h2>
+        <p class="slide-subtitle">
+          Fully specified for future execution once physical RTK hardware, authorized Nigerian CORS access, security hardening (<code>SEC-01..10</code>), and site permits are secured—strictly non-blocking to Phases 16.1–16.2.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="card orbital">
+              <div class="card-kicker">EXP-16.3-01</div>
+              <h3>Lab HIL Pre-Check</h3>
+              <p>Zero/short (<code>&lt;50 m</code>) open-sky baseline over local LAN. Verifies commercial rover native RTCM <code>1005/1006+1074</code> parse &amp; <code>≤15 mm</code> H vector parity.</p>
+            </div>
+            <div class="card brass">
+              <div class="card-kicker">EXP-16.3-02</div>
+              <h3>ISO 17123-8 Static</h3>
+              <p><code>≥3</code> staggered monuments (<code>&lt;15</code>, <code>30–60</code>, <code>&gt;100 km</code>); 3 series separated <code>≥2 h</code>; 5 cold resets/series; simultaneous <code>1 Hz</code> raw RINEX + NMEA + RTCM log.</p>
+            </div>
+            <div class="card terracotta">
+              <div class="card-kicker">EXP-16.3-03</div>
+              <h3>Cellular Interruption</h3>
+              <p>2 h live dual-SIM 4G/3G soak (<code>RSSI/RSRP/RTT</code>) + 5 controlled safe RF/SIM drops (<code>15/30/60 s</code>) on static tripod measuring live reconnect &amp; FIX recovery.</p>
+            </div>
+            <div class="card brass">
+              <div class="card-kicker">EXP-16.3-04</div>
+              <h3>Kinematic Traverse</h3>
+              <p>Repeatable stop-and-go loops across <code>≥4</code> surveyed control points (morning low-TEC vs. evening high-TEC) compared vs. PPK/PPP-AR truth.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-kicker">Independent Ground-Truth Rule</div>
+              <h3>Receiver "FIX" Status Is Never Accepted as Truth</h3>
+              <p>Every field control monument is independently established via <strong>24-hour static dual-frequency <code>PRIDE PPP-AR 3.2.8</code> (<code>IGS20</code>, <code>&lt;5 mm</code>)</strong> cross-checked against OSGoF control records, with calibrated tripod/pole height checks (<code>±1 mm</code>) before and after every session.</p>
+            </div>
+            <div class="card crimson">
+              <div class="card-kicker">Mandatory Pre-Field Gates</div>
+              <h3>Four Prerequisites Before Any Over-the-Air Test</h3>
+              <ul>
+                <li>Written Nigerian CORS authorization (<code>NIGNET</code>/<code>SOGPOS</code>/campus)</li>
+                <li>Calibrated dual/multi-freq RTK rover + ANTEX antenna</li>
+                <li>Security remediation (<code>SEC-01..10</code>, TLS 1.3) + superseding loopback ADR</li>
+                <li>Institutional ethics exemption &amp; site/monument access permits</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_experimental_protocol.md §4 · ISO 17123-8:2015 · NOAA NGS Manual (Henning, 2014)</span>
+          <span>SLIDE 09 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 10 — PERFORMANCE METRICS & STATISTICAL ANALYSIS PLAN
+           ===================================================================== -->
+      <section class="slide" data-coord="STATISTICAL RIGOR · ANTI-PSEUDOREPLICATION">
+        <div class="plate-meta">
+          <span>PLATE 10 // PARTS 6 &amp; 7: METRICS TAXONOMY &amp; STATISTICAL ANALYSIS PLAN</span>
+          <span class="coord-stamp">BLOCK BOOTSTRAP · WILCOXON · HOLM · KAPLAN-MEIER</span>
+        </div>
+        <h2 class="slide-title">36 Mathematical Metrics &amp; Autocorrelation-Robust Inference</h2>
+        <p class="slide-subtitle">
+          Consecutive GNSS Kalman-filter epochs are temporally autocorrelated (10–40 min). Naive epoch-level t-tests create pseudoreplication; Phase 15 mandates block-level, daily-summary, and arc-level inference.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card brass">
+              <div class="card-kicker">Five-Category Metric Framework (36 Metrics)</div>
+              <h3>Exact Formulas &amp; Denominator Discipline</h3>
+              <ul>
+                <li><strong>A. Positioning (<code>M-POS-01..10</code>):</strong> WGS84 ENU E/N/U/H/V/3D Mean, SD, RMS, <code>p95</code>, Max (5 dec <code>m</code>).</li>
+                <li><strong>B. FIX &amp; Integrity (<code>M-FIX-01..08</code>):</strong> Explicit <em>N</em><sub>expected</sub> denominator for <em>A</em><sub>FIX</sub>, <em>A</em><sub>FLOAT</sub>, <em>A</em><sub>POS</sub>; TTFF; Continuity; Recovery; FFR<sub>esc</sub> &amp; DR<sub>FF</sub>.</li>
+                <li><strong>C. RTCM Integrity (<code>M-RTCM-01..06</code>):</strong> Generation%, CRC-24Q%, Frame%, Recon%, <code>SHA-256</code>, ARP/Obs $\Delta$ (<code>mm</code>).</li>
+                <li><strong>D. Network (<code>M-NET-01..07</code>):</strong> Latency (<code>perf_counter</code>), <code>age_s</code>, <code>bit/s</code>, <code>MB/24h</code>, Loss%, Drops, Reconnect <code>s</code>, Continuity%.</li>
+                <li><strong>E. Resource (<code>M-RES-01..05</code>):</strong> CPU%, Peak RSS (<code>MB</code>), Storage, <code>ms/ep</code>, Session Volume (<code>1h/8h/24h</code>).</li>
+              </ul>
+            </div>
+
+            <div class="card orbital">
+              <div class="card-kicker">Pre-Registered Statistical Methods (STAT-01..08)</div>
+              <h3>Eliminating Pseudoreplication &amp; Survivor Bias</h3>
+              <ul>
+                <li><strong>ACF &amp; <em>N</em><sub>eff</sub>:</strong> Report Bartlett effective sample size alongside raw <em>N</em> on all time series.</li>
+                <li><strong><code>STAT-02</code> Paired Moving-Block Bootstrap (<code>B=5,000</code>):</strong> Resamples identical <code>20 min</code> (<code>40</code>-ep) blocks across paired arms for **H1** (&Delta;<sub>eq</sub> = 10 mm) &amp; within-day **H2** (Künsch, 1989).</li>
+                <li><strong><code>STAT-03/04</code> Multi-Day Wilcoxon + Holm-Bonferroni:</strong> Independent station-days (<em>M</em> &ge; 12) as unit of replication; Hodges-Lehmann &Delta;&#770;<sub>HL</sub> &amp; <em>r</em><sub>rb</sub> (Holm, 1979).</li>
+                <li><strong><code>STAT-05</code> Arc-Level <code>FalseFixGuard</code> Bounds (**H3**):</strong> Clustered McNemar + exact Clopper-Pearson upper 95% bound (<em>p</em><sub>upper</sub> &approx; 3 / <em>n</em><sub>arcs</sub>) on <code>0</code>-escape arcs.</li>
+                <li><strong><code>STAT-06/07/08</code> Trend, HAC &amp; Survival:</strong> Jonckheere-Terpstra (**H4**), Newey-West HAC / LMM scaling (only if <em>n</em> &ge; 15 across &ge; 3 baselines), Kaplan-Meier for right-censored TTFF/recovery.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>Zero Manual Transcription Rule (Doc 23 §6):</strong> All Phase 17 statistics, Markdown/LaTeX tables, and SVG/PDF figures are generated deterministically from SHA-256-verified <code>.pos</code> files via seeded Python scripts (<code>seed = 20261601</code>).
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_experimental_protocol.md §6 · phase15_statistical_analysis_plan.md §1–6</span>
+          <span>SLIDE 10 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 11 — DATA MANAGEMENT, PROVENANCE & PUBLICATION ROADMAP
+           ===================================================================== -->
+      <section class="slide" data-coord="FAIR REPRODUCIBILITY · 4-PAPER PUBLICATION STRATEGY">
+        <div class="plate-meta">
+          <span>PLATE 11 // PARTS 8, 9 &amp; 10: PROVENANCE, ETHICS &amp; PUBLICATION STRATEGY</span>
+          <span class="coord-stamp">ANTI-SALAMI-SLICING · FULL SHA-256 LINEAGE</span>
+        </div>
+        <h2 class="slide-title">Tamper-Evident Reproducibility &amp; Four-Paper Strategy</h2>
+        <p class="slide-subtitle">
+          Every published claim traces programmatically to immutable raw digests, pinned binaries, and clean Git commits; each proposed paper rests on a distinct empirical tier.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card brass">
+              <div class="card-kicker">Data Management &amp; Ethics (Part 8 &amp; 9)</div>
+              <h3>B-00 Compatible Lineage &amp; Governance</h3>
+              <ul>
+                <li><strong>Raw Vault Immutability (<code>ADR-009</code>):</strong> <code>data/raw/</code> &amp; <code>${NLGCP_DATA_ROOT}/raw/</code> strictly read-only; Phase 16 isolated under <code>processed/phase16/</code>.</li>
+                <li><strong>Unique Run ID:</strong> <code>EXP-16.x-yy-YYYYMMDDTHHMMSSZ-uuid</code> + frozen <code>experiment_manifest.json</code> + clean-Git gate + <code>config_sha256</code>.</li>
+                <li><strong>4-Level Reproducibility:</strong> Bit-exact <code>.pos</code>/<code>.rtcm3</code> SHA-256, independent raw recalculation (<code>0</code> diff), seeded stats, Zenodo/OSF DOI deposit.</li>
+                <li><strong>Legal &amp; Ethical Compliance:</strong> Zero unauthorized CORS connections; full OSGoF/IGS/WUM attribution; written site permits &amp; ethics exemption before Phase 16.3.</li>
+              </ul>
+            </div>
+
+            <div class="card orbital">
+              <div class="card-kicker">Publication Architecture (Part 10)</div>
+              <h3>Two Guaranteed Core Papers + Two Gated Tracks</h3>
+              <table class="geo-table" style="margin-top:4px;">
+                <thead>
+                  <tr><th>ID</th><th>Manuscript Focus</th><th>Tier / Plan</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono"><strong>PUB-1</strong></td>
+                    <td>Critical Review: Developing-Region CORS, Equatorial RTK &amp; NTRIP</td>
+                    <td><span class="badge ok">PLAN A</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono"><strong>PUB-2</strong></td>
+                    <td><strong>Flagship Empirical:</strong> NLGCP Architecture, RTCM Fidelity, Multi-Season Nigerian Baselines &amp; <code>FalseFixGuard</code></td>
+                    <td><span class="badge ok">PLAN A</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono"><strong>PUB-3</strong></td>
+                    <td>Bandwidth Efficiency, Synthetic WAN Resilience &amp; Multi-GNSS Trade-Offs <em>(merges into PUB-2 if 14E deferred)</em></td>
+                    <td><span class="badge brass">PLAN A+</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono"><strong>PUB-4</strong></td>
+                    <td>Physical Nigerian CORS-to-Rover Field Validation (ISO 17123-8)</td>
+                    <td><span class="badge warn">PLAN B</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_data_management_and_reproducibility.md · phase15_publication_strategy.md</span>
+          <span>SLIDE 11 / 12</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 12 — TIMELINE, PLAN A vs. PLAN B & SUPERVISOR DECISIONS
+           ===================================================================== -->
+      <section class="slide" data-coord="EXECUTION ROADMAP · SUPERVISOR SIGN-OFF">
+        <div class="plate-meta">
+          <span>PLATE 12 // PART 11 &amp; EXECUTIVE CLOSE: TIMELINE, RESOURCES &amp; DECISIONS</span>
+          <span class="coord-stamp">READY FOR SUPERVISOR AUTHORIZATION</span>
+        </div>
+        <h2 class="slide-title">Execution Schedule, Resource Plans &amp; Supervisor Decisions</h2>
+        <p class="slide-subtitle">
+          Plan A completes core publishable empirical research in ~18–23 weeks with zero hardware procurement; Plan B runs asynchronously as institutional support and equipment materialize.
+        </p>
+
+        <div class="slide-body">
+          <!-- Gantt-style Geodetic Timeline SVG -->
+          <div class="svg-frame" style="padding: 10px 14px;">
+            <svg viewBox="0 0 1120 142" width="100%" role="img" aria-label="Phase 15 to Phase 18 research execution timeline">
+              <rect x="0" y="0" width="1120" height="142" fill="#09131b" />
+              <!-- Week gridlines -->
+              <g stroke="rgba(154,190,212,0.14)" stroke-width="0.8">
+                <line x1="190" y1="22" x2="190" y2="128" />
+                <line x1="370" y1="22" x2="370" y2="128" />
+                <line x1="550" y1="22" x2="550" y2="128" />
+                <line x1="730" y1="22" x2="730" y2="128" />
+                <line x1="910" y1="22" x2="910" y2="128" />
+                <line x1="1090" y1="22" x2="1090" y2="128" />
+              </g>
+              <g fill="#7f98a9" font-family="ui-monospace, monospace" font-size="9.5">
+                <text x="180" y="15">W0</text><text x="358" y="15">W5</text><text x="536" y="15">W10</text>
+                <text x="716" y="15">W15</text><text x="896" y="15">W20</text><text x="1074" y="15">W25</text>
+              </g>
+
+              <!-- Plan A Bars -->
+              <text x="12" y="42" fill="#f1ede2" font-family="ui-monospace, monospace" font-size="10">Phase 16.1 (SW)</text>
+              <rect x="190" y="28" width="180" height="20" rx="2" fill="rgba(60,200,180,0.32)" stroke="#3cc8b4" />
+              <text x="200" y="42" fill="#7ef0df" font-family="ui-monospace, monospace" font-size="9.5">4–5 wks · EXP-16.1-01..10</text>
+
+              <text x="12" y="70" fill="#f1ede2" font-family="ui-monospace, monospace" font-size="10">Phase 16.2 (CORS)</text>
+              <rect x="370" y="56" width="216" height="20" rx="2" fill="rgba(212,166,80,0.30)" stroke="#d4a650" />
+              <text x="380" y="70" fill="#f2cf84" font-family="ui-monospace, monospace" font-size="9.5">5–6 wks · 12–16d 2024 + IGS</text>
+
+              <text x="12" y="98" fill="#f1ede2" font-family="ui-monospace, monospace" font-size="10">Phase 17 &amp; 18</text>
+              <rect x="586" y="84" width="144" height="20" rx="2" fill="rgba(60,200,180,0.24)" stroke="#3cc8b4" />
+              <text x="595" y="98" fill="#7ef0df" font-family="ui-monospace, monospace" font-size="9.5">Ph 17 Stats (3–4w)</text>
+              <rect x="730" y="84" width="288" height="20" rx="2" fill="rgba(212,166,80,0.24)" stroke="#d4a650" />
+              <text x="742" y="98" fill="#f2cf84" font-family="ui-monospace, monospace" font-size="9.5">Ph 18 Manuscripts: PUB-1 &amp; PUB-2 (6–8w)</text>
+
+              <!-- Plan B Bar -->
+              <text x="12" y="124" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="10">Phase 16.3 (Plan B)</text>
+              <rect x="370" y="110" width="290" height="18" rx="2" fill="rgba(226,124,75,0.12)" stroke="#e27c4b" stroke-dasharray="4,3" />
+              <text x="380" y="123" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="9">Parallel Prep: CORS MoU · Rover Loan · SEC-01..10</text>
+              <rect x="660" y="110" width="288" height="18" rx="2" fill="rgba(226,124,75,0.28)" stroke="#e27c4b" />
+              <text x="670" y="123" fill="#ffb28d" font-family="ui-monospace, monospace" font-size="9">6–8 wks Field Campaign → PUB-4 (Non-Blocking)</text>
+            </svg>
+          </div>
+
+          <div class="grid-2">
+            <div class="card orbital">
+              <div class="card-kicker">Resource Comparison (No Fabricated Prices)</div>
+              <h3>Plan A (Minimum Viable) vs. Plan B (Extended)</h3>
+              <ul>
+                <li><strong>Plan A (<code>$0</code> Hardware):</strong> Uses existing Linux workstation, pinned <code>RTKLIB</code>/<code>PRIDE</code>/<code>gLAB</code>, local 2011+2024 archives (<code>~23 GiB</code>), free public IGS/WUM products. Delivers <strong>PUB-1 + PUB-2 (+ optional PUB-3)</strong>.</li>
+                <li><strong>Plan B (<code>Quotation required</code>):</strong> Adds physical RTK rover kit, authorized live Nigerian CORS (<code>NIGNET</code>/<code>SOGPOS</code>), hardened VPS (<code>SEC-01..10</code>), cellular modem, fieldwork logistics. Delivers <strong>PUB-4</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="card brass">
+              <div class="card-kicker">Action Items for Supervisor Review</div>
+              <h3>Four Decisions Needed Before Phase 16</h3>
+              <ul>
+                <li><strong>1. Approve Plan A backbone</strong> (with Plan B tracked asynchronously).</li>
+                <li><strong>2. Decide Phase 14E disposition:</strong> commit &amp; audit draft multi-GNSS/real-time branch first, OR freeze Phase 16.1 on GPS-only <code>27fb3b7</code>.</li>
+                <li><strong>3. Endorse institutional letters</strong> (OSGoF/university rover loan &amp; ethics exemption for Plan B).</li>
+                <li><strong>4. Authorize Phase 16.1 execution</strong> (strictly paused until sign-off).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Ref: phase15_research_timeline_and_resources.md · phase15_research_design_summary.md</span>
+          <span>SLIDE 12 / 12 · END OF BRIEFING</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <footer class="bottom-bar" aria-label="Slide Navigation">
+      <div class="nav-group">
+        <button type="button" class="geo-btn" id="btnPrev" aria-label="Previous slide">← PREV</button>
+        <button type="button" class="geo-btn" id="btnNext" aria-label="Next slide">NEXT →</button>
+        <button type="button" class="geo-btn" id="btnOverview" aria-label="Toggle slide overview">GRID (O)</button>
+        <button type="button" class="geo-btn" id="btnPrint" aria-label="Print or export PDF">PRINT / PDF</button>
+      </div>
+
+      <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="nav-group">
+        <span id="slideCounter" style="color: var(--brass); font-weight: 600;">01 / 12</span>
+        <span class="kbd-hint" id="coordReadout">09°01'39.6"N 007°29'10.8"E</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnOverview = document.getElementById("btnOverview");
+      const btnPrint = document.getElementById("btnPrint");
+      const counter = document.getElementById("slideCounter");
+      const coordReadout = document.getElementById("coordReadout");
+      const progressFill = document.getElementById("progressFill");
+      const progressBar = document.getElementById("progressBar");
+
+      let index = 0;
+
+      function pad(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function render(nextIndex) {
+        index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+        slides.forEach((s, i) => s.classList.toggle("active", i === index));
+        btnPrev.disabled = index === 0;
+        btnNext.disabled = index === slides.length - 1;
+        counter.textContent = `${pad(index + 1)} / ${pad(slides.length)}`;
+        coordReadout.textContent = slides[index].dataset.coord || "";
+        const pct = ((index + 1) / slides.length) * 100;
+        progressFill.style.width = `${pct}%`;
+        progressBar.setAttribute("aria-valuenow", String(index + 1));
+        if (history.replaceState) {
+          history.replaceState(null, "", `#slide-${pad(index + 1)}`);
+        }
+      }
+
+      function toggleOverview(force) {
+        const next = typeof force === "boolean" ? force : !document.body.classList.contains("overview-mode");
+        document.body.classList.toggle("overview-mode", next);
+        btnOverview.textContent = next ? "STAGE (O)" : "GRID (O)";
+      }
+
+      btnPrev.addEventListener("click", () => { toggleOverview(false); render(index - 1); });
+      btnNext.addEventListener("click", () => { toggleOverview(false); render(index + 1); });
+      btnOverview.addEventListener("click", () => toggleOverview());
+      btnPrint.addEventListener("click", () => { toggleOverview(false); window.print(); });
+
+      slides.forEach((s, i) => {
+        s.addEventListener("click", () => {
+          if (document.body.classList.contains("overview-mode")) {
+            toggleOverview(false);
+            render(i);
+          }
+        });
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault(); toggleOverview(false); render(index + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault(); toggleOverview(false); render(index - 1);
+        } else if (e.key === "Home") {
+          e.preventDefault(); toggleOverview(false); render(0);
+        } else if (e.key === "End") {
+          e.preventDefault(); toggleOverview(false); render(slides.length - 1);
+        } else if (e.key === "o" || e.key === "O") {
+          e.preventDefault(); toggleOverview();
+        } else if (e.key === "Escape" && document.body.classList.contains("overview-mode")) {
+          toggleOverview(false);
+        }
+      });
+
+      const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+      render(hashMatch ? Number(hashMatch[1]) - 1 : 0);
+    })();
+  </script>
+</body>
+</html>

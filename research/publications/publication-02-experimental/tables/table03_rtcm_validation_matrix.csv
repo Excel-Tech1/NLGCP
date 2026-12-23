@@ -1,0 +1,13 @@
+Message_Type,Registry_Status,Authentic_Generation,spec_decoder,RTKLIB_v242p13,ESA_gLAB_v600,pyrtcm_121,Known_Limitations
+1005,SYNTHETICALLY_VALIDATED,Yes (Ph7/Fixed-VRS/14C/14D/14E fallback),Exact (0.047-0.062 mm),Exact (0.0000 m),Exact (readMSG1005),Exact (synth),RTKLIB skips flags; no HW decode
+1006,SYNTHETICALLY_VALIDATED,"Yes (Fixed-VRS & 14E, h=0.1710 m)",Exact (0.0000 m hgt),Exact,Exact (readMSG1006),Exact (synth),Fallback to 1005 if h>6.5535 m
+1007,SYNTHETICALLY_VALIDATED,No (Synthetic B-06/07 only),Exact,Native exact,CRC-24Q only,Not tested,Not wired in Ph14E authentic streams
+1008,SYNTHETICALLY_VALIDATED,No (Synthetic B-06/07 only),Exact,Native exact,Desc OK (input.c:864 bug),Not tested,Upstream gLAB serial read bug
+1020,SYNTHETICALLY_VALIDATED,"Yes (14E: 23 ABUZ, 21 EKAK)",Exact FCN,Exact (fixes 1084 phase),CRC-24Q only,6/6 FCN exact,Finding F3: 1-yr DOY in DF110 on 2011
+1033,SYNTHETICALLY_VALIDATED,No (Synthetic B-06/07 only),Exact,Exact,CRC-24Q only,Not tested,Not wired in Ph14E authentic streams
+1074,SYNTHETICALLY_VALIDATED,"Yes (2,880 ep Ph14D/14E)",Exact,Exact (19/19 signals),Unsupported (CRC only),0 errs (synth),DF401 0.558 mm slip boundary on brdc_saas
+1084,SYNTHETICALLY_VALIDATED,"Yes (2,880 ep Ph14E ABUZ/EKAK)",Exact (23 & 21 sats),Exact with 1020 (7/7 sig),Unsupported (CRC only),0 errs (synth),L1-only R06/R10/R23 skipped; Finding F5
+1094,SYNTHETICALLY_VALIDATED,"Yes (2,880 ep Ph14E EKAK, 23 sats)",Exact (23/23 sats),19/23 (drops E31/33/34/36),Unsupported (CRC only),0 errs (incl. E31),RTKLIB MAXPRNGAL=30; rinex.c:730 staging
+1124,DECLARED,NEVER GENERATED,Unsupported,Not generated,Not generated,Not generated,0% BeiDou obs in Nigerian archives
+1230,SYNTHETICALLY_VALIDATED,Omitted on RINEX 2.11,Exact (synth),Unsupported (CRC only),CRC-24Q only,Exact (synth),Requires RINEX 3.04 + modern RTKLIB
+4095,SYNTHETICALLY_VALIDATED,Lab smoke frame only,CRC OK / Unsupported,CRC OK / obs=[],CRC-24Q only,Not tested,Proprietary synthetic test frame only

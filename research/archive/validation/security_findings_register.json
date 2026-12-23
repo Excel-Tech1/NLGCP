@@ -1,0 +1,275 @@
+{
+  "schema_version": "nlgcp.archive.validation_register.v1",
+  "source_report": "docs/sprints/14-day-beta-sprint/13-day7-backend-security-review.md",
+  "audit_date": "2026-11-25",
+  "audit_experiment_id": "NLGCP-EXP-2026-015",
+  "security_findings": [
+    {
+      "security_id": "SEC-01",
+      "severity": "CRITICAL",
+      "area": "Transport security & authentication",
+      "status": "OPEN",
+      "blocks_non_loopback_deployment": true,
+      "summary": "Plaintext HTTP Basic Auth and NTRIP v1 SOURCE <password> transmit credentials without TLS encryption.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/caster.py",
+        "services/correction-service/src/nlgcp_correction_service/client.py",
+        "services/correction-service/src/nlgcp_correction_service/auth.py"
+      ],
+      "current_lab_mitigation": "Sprint S2 (2026-12): Go ingestor validated TLS gained CA-file + ServerName override and a real Go\u2194Python-TLS-caster loopback E2E (scripts/run_go_tls_python_caster_e2e.py PASS, 3 frames, exit 0); deploy stack gained an nginx TLS server template (infrastructure/deployment/nginx-tls.conf.example, inactive). Python caster/client keep the hard 127.0.0.1 bind (SEC-14) and plain remains the lab default; API/CORP plane TLS termination is via the staging nginx template only. Finding stays OPEN until TLS is mandatory for a non-loopback path under a superseding ADR."
+    },
+    {
+      "security_id": "SEC-02",
+      "severity": "CRITICAL",
+      "area": "Identity, credential storage & authorization",
+      "status": "OPEN",
+      "blocks_non_loopback_deployment": true,
+      "summary": "Static in-memory CredentialStore holds plaintext env-var passwords with no hashing, rotation, revocation, expiration, or per-mountpoint ACLs; apps/api has zero authentication.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/config.py",
+        "services/correction-service/src/nlgcp_correction_service/auth.py",
+        "apps/api/src/nlgcp_api/"
+      ],
+      "current_lab_mitigation": "Sprint S2 (2026-12): CredentialStore gained optional per-user expiry (fail-closed at verify, caster-configurable); API control token gained PBKDF2-hash support (NLGCP_CONTROL_TOKEN_HASH, precedence over plaintext) and an opt-in Bearer read-token for /api/v1 GETs (NLGCP_API_READ_TOKEN[_HASH], no-op in lab default). Supervisor login (2026-12-23): the web tier gained a PBKDF2 password-hash login (NLGCP_SUPERVISOR_PASSWORD_HASH, same pbkdf2-sha256 format as the caster/API hashes; generator scripts/generate_supervisor_password_hash.py, cross-verified Python->Node), an HMAC-signed httpOnly session cookie (NLGCP_SUPERVISOR_SESSION_SECRET, 8h TTL), and a Next proxy gate protecting /dashboard/* and /control-api/* (login redirect for browsers, 401 JSON for API callers, defence-in-depth re-check inside the control proxy route). The gate is a no-op in lab compose when unconfigured and REQUIRED via compose :? variables in the staging deploy stack. Verified: 8 Vitest unit tests plus live container E2E (unauthenticated /dashboard 307 to login, wrong password 303+error with no cookie, correct password 303 + httpOnly cookie, forged cookie 307, authenticated control POST forwarded to the API, lab no-op mode dashboard 200 with control still 503 token-gated). Remaining: GETs unauthenticated by lab default when the gate is unconfigured, customer-portal auth remains a local-state prototype (separate surface), token env plaintext source, no automated expiry/rotation scheduling. Finding stays OPEN."
+    },
+    {
+      "security_id": "SEC-03",
+      "severity": "HIGH",
+      "area": "Pre-auth DoS & brute-force resistance",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "LocalNtripCaster._accept_loop() spawns a new thread per accepted TCP socket before authentication; max_clients is enforced post-auth with no pre-auth cap or per-IP auth rate limiting.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/caster.py"
+      ],
+      "current_lab_mitigation": "Loopback-only listener (listen(min(32, max_clients * 2))).",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Pre-auth BoundedSemaphore (max_pre_auth_connections) enforced in caster accept loop since B-08; exhaustion returns 503 + PRE_AUTH fault event.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_pre_auth_sem, _accept_loop)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec03_pre_auth_exhaustion_rejected (WS6, executed PASS)"
+        ],
+        "residual_risk": "Lab-scope verified. Semaphore bound is configurable; no distributed rate limiting (single-host lab)."
+      }
+    },
+    {
+      "security_id": "SEC-04",
+      "severity": "HIGH",
+      "area": "Source-push concurrency & lifecycle bounds",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "Authenticated POST and v1 SOURCE handlers do not enforce max_sources or exclusive single-writer mountpoint locks.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/caster.py"
+      ],
+      "current_lab_mitigation": "Single local synthetic source in lab tests.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Exclusive single-writer source lease per mountpoint plus max_sources semaphore, enforced fail-closed.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_try_acquire_source_lease/_release_source_lease)",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec04_sec07_sec11_caster_hardening (executed PASS)"
+        ],
+        "residual_risk": "Lab-scope verified on single caster process."
+      }
+    },
+    {
+      "security_id": "SEC-05",
+      "severity": "HIGH",
+      "area": "Go ingestor HTTP server timeouts & container bind",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "Go ingestor constructs &http.Server with zero ReadHeaderTimeout, ReadTimeout, WriteTimeout, or IdleTimeout.",
+      "code_locations": [
+        "services/gnss-ingestor/cmd/ingestor/main.go"
+      ],
+      "current_lab_mitigation": "compose.yml binds host port strictly to 127.0.0.1:8081:8081.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Go ingestor HTTP server sets ReadHeader/Read/Write/Idle timeouts and MaxHeaderBytes.",
+        "evidence": [
+          "services/gnss-ingestor/cmd/ingestor/main.go (buildHTTPServer)",
+          "services/gnss-ingestor/cmd/ingestor/main_test.go (timeout assertions, go test PASS WS2/WS6)"
+        ],
+        "residual_risk": "Verified. Values are lab defaults; tuning is operational discretion."
+      }
+    },
+    {
+      "security_id": "SEC-06",
+      "severity": "HIGH",
+      "area": "Infrastructure secret defaults & unauthenticated internal buses",
+      "status": "OPEN",
+      "blocks_non_loopback_deployment": true,
+      "summary": "compose.yml defaults POSTGRES_PASSWORD to CHANGE_ME; local NATS JetStream and Redis run without authentication or TLS.",
+      "code_locations": [
+        "compose.yml"
+      ],
+      "current_lab_mitigation": "Sprint S2 (2026-12): staging deploy stack now requires NATS auth (NATS_USER/NATS_PASSWORD fail-closed in compose.deploy.yml, API NATS_URL carries credentials; Redis/Postgres already required secrets there). Base lab compose.yml still defaults POSTGRES_PASSWORD to CHANGE_ME and runs unauthenticated NATS/Redis on loopback-bound ports only. Finding stays OPEN until base defaults are removed for any non-lab use."
+    },
+    {
+      "security_id": "SEC-07",
+      "severity": "MEDIUM",
+      "area": "Slowloris / per-recv timeout without total header deadline",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "_read_request_head() sets per-recv() timeout (5.0 s) rather than a cumulative monotonic wall-clock deadline across headers.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/caster.py"
+      ],
+      "current_lab_mitigation": "Loopback-only lab access.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Cumulative monotonic header deadline in _read_request_head (per-recv timeouts replaced).",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py (_read_request_head deadline)",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec04_sec07_sec11_caster_hardening (Slowloris drip test, PASS)"
+        ],
+        "residual_risk": "Lab-scope verified."
+      }
+    },
+    {
+      "security_id": "SEC-08",
+      "severity": "MEDIUM",
+      "area": "Unauthenticated source-table disclosure by default",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "CasterConfig.allow_unauthenticated_sourcetable defaults to True, exposing mountpoint metadata and bound port.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/config.py"
+      ],
+      "current_lab_mitigation": "Standard NTRIP convention on 127.0.0.1.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "allow_unauthenticated_sourcetable defaults False; unauthenticated GET / returns 401.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/config.py (CasterConfig default)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec08_sourcetable_requires_auth_by_default (WS6, PASS)"
+        ],
+        "residual_risk": "Verified default; operators can still explicitly opt in (visible in config)."
+      }
+    },
+    {
+      "security_id": "SEC-09",
+      "severity": "MEDIUM",
+      "area": "Secret fields visible in dataclass repr()",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "CasterConfig.client_credentials, CasterConfig.source_credentials, and ClientConfig.password lack repr=False.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/config.py"
+      ],
+      "current_lab_mitigation": "StructuredEventLogger redacts configured secrets; Day 6 caplog test verified zero log leaks.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "Credential fields use repr=False on caster/client configs; passwords omitted from reprs.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/config.py",
+          "services/correction-service/tests/test_b08_runtime_integration.py::test_sec09_credentials_omitted_from_config_repr (PASS)"
+        ],
+        "residual_risk": "Verified for config reprs; log redaction additionally via StructuredEventLogger."
+      }
+    },
+    {
+      "security_id": "SEC-10",
+      "severity": "MEDIUM",
+      "area": "Containerization, CI security scanning & dependency governance",
+      "status": "OPEN",
+      "blocks_non_loopback_deployment": true,
+      "summary": "services/correction-service has no Dockerfile/Compose definition; CI lacks container vulnerability and secret scanning beyond CodeQL/dependency review.",
+      "code_locations": [
+        "services/correction-service/",
+        "apps/api/Dockerfile",
+        ".github/workflows/"
+      ],
+      "current_lab_mitigation": "Sprint S2 (2026-12): CI security workflow gained Trivy fs/config scans, a built-API-image Trivy gate (HIGH/CRITICAL exit-code 1), and gitleaks. Local execution was unavailable in the sprint environment (scanner download timed out; no GH Actions run in-session), so this is wiring-only evidence. Images remain digest-pinned (WS2); correction-service still has no standalone Dockerfile/entrypoint. Finding stays OPEN until a CI run executes the scans clean."
+    },
+    {
+      "security_id": "SEC-11",
+      "severity": "LOW",
+      "area": "Incomplete audit logging on 405 and source-push auth/mountpoint failures",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "405 Method Not Allowed, POST 401/404, and SOURCE bad password/mountpoint rejections do not emit structured audit events.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/caster.py"
+      ],
+      "current_lab_mitigation": "Structured fault events cover method-not-allowed, pre-auth exhaustion, TLS handshake and auth failures (diagnostics ring buffer + logs), tested WS6. Not every rejection path (e.g. all SOURCE rejections) emits audit events yet. Finding stays OPEN (partial).",
+      "resolution": {
+        "date": "2026-12-22",
+        "workstream": "Sprint S2 (2026-12 sprint)",
+        "summary": "Every caster rejection path now emits a structured fault event via _record_rejection (malformed request line/header, HTTP version, sourcetable/client/source 401, ACL 403, unknown mountpoint 404, capacity/busy 503, v1 SOURCE malformed); API middleware emits a structured JSON api_rejection warning for every HTTP >=400 (method/path/status/request_id, no headers/body).",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/caster.py:_record_rejection",
+          "apps/api/src/nlgcp_api/main.py:_request_rejection audit log in _request_context",
+          "services/correction-service/tests/test_sprint_s2_security.py:test_sec11_sourcetable_and_malformed_rejections_emit_fault_events (executed PASS)"
+        ],
+        "residual_risk": "API audit events are log-stream only (no persistent/queryable audit store); caster fault ring buffer remains bounded (200) in-memory. Lab scope."
+      }
+    },
+    {
+      "security_id": "SEC-12",
+      "severity": "LOW",
+      "area": "fetch_sourcetable() error accounting",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "fetch_sourcetable() returns (None, '') on malformed response without recording an error in ClientDiagnostics.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/client.py"
+      ],
+      "current_lab_mitigation": "Used only for local source-table probes; receive_frames() tracks all errors.",
+      "resolution": {
+        "date": "2026-12-14",
+        "workstream": "WS6 (PHASE_06)",
+        "summary": "fetch_sourcetable records malformed_sourcetable_* diagnostics errors instead of silent empty results.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/client.py (fetch_sourcetable record_error paths)",
+          "services/correction-service/tests/test_security_hardening.py::test_sec12_malformed_sourcetable_recorded (WS6, PASS)"
+        ],
+        "residual_risk": "Verified for sourcetable fetch path."
+      }
+    },
+    {
+      "security_id": "SEC-13",
+      "severity": "LOW",
+      "area": "Stalled subscriber eviction vs drop accounting",
+      "status": "RESOLVED_VERIFIED",
+      "blocks_non_loopback_deployment": false,
+      "summary": "MountpointBroker drops frames explicitly on subscriber queue overflow rather than evicting chronically stalled TCP subscribers.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/publisher.py"
+      ],
+      "current_lab_mitigation": "Bounded maxsize prevents unbounded memory growth; healthy clients remain unaffected.",
+      "resolution": {
+        "date": "2026-12-22",
+        "workstream": "Sprint S2 (2026-12 sprint)",
+        "summary": "MountpointBroker now counts consecutive per-subscriber queue overflows and evicts a chronically stalled subscriber at a configurable threshold (CasterConfig.max_consecutive_queue_overflows, default 16): closed + sentinel + unsubscribe + queue_overflow_evictions counter + QUEUE_OVERFLOW_EVICTION fault event. Healthy subscribers unaffected; below-threshold drops keep the previous bounded-drop behaviour.",
+        "evidence": [
+          "services/correction-service/src/nlgcp_correction_service/publisher.py:publish_validated",
+          "services/correction-service/src/nlgcp_correction_service/diagnostics.py:record_queue_overflow_eviction",
+          "services/correction-service/tests/test_sprint_s2_security.py:test_sec13_stalled_subscriber_evicted_healthy_unaffected (executed PASS)"
+        ],
+        "residual_risk": "Mountpoint backlog ring trimming beyond max_queue_frames remains uncounted (bounded, documented in code). Lab scope."
+      }
+    },
+    {
+      "security_id": "SEC-14",
+      "severity": "INFORMATIONAL",
+      "area": "Verified security & reliability strengths",
+      "status": "VERIFIED_LAB_CONTROL",
+      "blocks_non_loopback_deployment": false,
+      "summary": "Eight verified lab security invariants: strict 127.0.0.1 binding, constant-time hmac.compare_digest auth, default TLS verification in Phase 10, non-root containers, immutable NLGCP_DATA_ROOT, atomic client slot reservation, fail-closed RTCM/VRS admission gates, and zero credential leaks in logs.",
+      "code_locations": [
+        "services/correction-service/src/nlgcp_correction_service/",
+        "research/ntrip_ingestion/src/nlgcp_ntrip_ingest/"
+      ],
+      "current_lab_mitigation": "Regression-tested across 55 Phase 12 + 94 Python Phase 10 + 30 Go Phase 10 tests."
+    }
+  ]
+}

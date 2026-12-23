@@ -1,0 +1,15 @@
+ADR_or_Flag,Decision,Documented_Rationale,Status
+ADR-001,Source-independent ingestion,Avoid vendor lock-in; support NIGNET + partner CORS,Accepted / Active
+ADR-002,RTKLIB primary GNSS core,Reuse standard RTK/RTCM mechanics,Accepted (v2.4.2-p13 limits noted)
+ADR-003,PRIDE PPP-AR offline validation,Independent mm-level coordinate and ZTD truth,Accepted / Active
+ADR-004,Go for CORS ingestion,Concurrency and static binary for long-lived streams,Accepted / Partially wired
+ADR-005,NATS JetStream event backbone,Low-latency decoupled pub/sub; lighter than Kafka,Accepted / In-process bus active
+ADR-006,PostgreSQL + PostGIS store,Unified relational and spatial metadata integrity,Accepted / 0 spatial cols yet
+ADR-007,Separate control & correction planes,Web outages must not disrupt correction streams,Accepted / Enforced
+ADR-008,Localised regional service cells,Sparse national layout invalidates monolithic surface,Accepted / Empirically supported
+ADR-009,Immutable raw GNSS archive,Replayability and auditability separated from derived files,Accepted / Enforced
+ADR-010,Docker Compose for pilot,Avoid premature Kubernetes operational complexity,Accepted / Active
+ADR-011,Fail closed on integrity,Unreliable green corrections worse than declared outage,Accepted / Enforced
+ADR-012,Hybrid VRS with single-base fallback,Resilience without concealing network failure,Accepted / Active
+ADR-013 (Proposed),Parallel modern RTKLIB benchmark,"Resolve MAXPRNGAL=30, rinex.c:730, PAR, RTCM 1230",Planned / Not Approved
+CONF-01 to CONF-08,8 undocumented/divergent choices,"v2.4.2-p13 choice, Python RTCM/caster, PG17, Numeric, SVG, Redis, MinIO, FastAPI/Next.js",AUTHOR CONFIRMATION REQUIRED

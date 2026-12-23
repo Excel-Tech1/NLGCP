@@ -1,0 +1,189 @@
+# NLGCP private-staging stack (Contabo preparation).
+#
+# WS2 revision: this is now a STANDALONE compose file, used on its own:
+#   docker compose -f infrastructure/deployment/compose.deploy.yml --env-file .env.deploy up -d
+# (Previously it was a merge override on compose.yml using `ports: !override []`.
+#  WS1/WS2 render-verification on Docker Compose v2.5.0 proved `!override []`
+#  and `ports: []` are silently merged away there — all base ports stayed
+#  published. A standalone file has no inherited ports to clear, so data
+#  services are genuinely unpublished on every Compose version. Keep this
+#  file in sync with compose.yml service definitions when either changes;
+#  the differences are intentional and listed below.)
+#
+# Intentional differences from the lab compose.yml:
+#   - Real secrets required (${VAR:?}); no CHANGE_ME defaults.
+#   - postgres/nats/redis/ingestor/api/web publish NO host ports.
+#   - Only nginx publishes, bound to ${BIND_ADDRESS:-127.0.0.1} (loopback
+#     default; reachable remotely only via SSH tunnel until TLS + ADR).
+#   - Redis requires a password; its healthcheck authenticates.
+#   - api is read-only with a memory limit; web is built same-origin (".").
+#   - Base images are digest-pinned (WS2, SEC-10 partial).
+name: nlgcp-staging
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nlgcp}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.deploy}"
+      POSTGRES_DB: ${POSTGRES_DB:-nlgcp}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} && psql -U $${POSTGRES_USER} -d $${POSTGRES_DB} -tAc \"SELECT 1 FROM pg_extension WHERE extname='postgis'\" | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  nats:
+    image: nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    # SEC-06 (sprint S2): NATS requires auth in staging; password fail-closed
+    # from .env.deploy. Monitoring port 8222 stays internal-only.
+    command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222", "--user", "${NATS_USER:-nlgcp}", "--pass", "${NATS_PASSWORD:?NATS_PASSWORD must be set in .env.deploy}"]
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env.deploy}"
+    # Portal-style shell start so the password comes from the container env
+    # (never rendered into a committed file); healthcheck authenticates too.
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  gnss-ingestor:
+    build:
+      context: ../..
+      dockerfile: services/gnss-ingestor/Dockerfile
+    environment:
+      NLGCP_INGESTOR_ADDRESS: ":8081"
+      NLGCP_NTRIP_HOST: ${NLGCP_NTRIP_HOST:-}
+      NLGCP_NTRIP_PORT: ${NLGCP_NTRIP_PORT:-2101}
+      NLGCP_NTRIP_MOUNTPOINT: ${NLGCP_NTRIP_MOUNTPOINT:-}
+      NLGCP_NTRIP_TLS: ${NLGCP_NTRIP_TLS:-false}
+      NLGCP_NTRIP_USER_AGENT: ${NLGCP_NTRIP_USER_AGENT:-NLGCP-Phase10/1.0}
+      NLGCP_INGESTOR_LOG_LEVEL: ${NLGCP_INGESTOR_LOG_LEVEL:-INFO}
+      NLGCP_INGESTOR_METRICS: ${NLGCP_INGESTOR_METRICS:-true}
+      NLGCP_NATS_URL: ${NLGCP_NATS_URL:-}
+      NLGCP_INGESTOR_RECORDED_FILE: ${NLGCP_INGESTOR_RECORDED_FILE:-}
+      NLGCP_NATS_SUBJECT_PREFIX: ${NLGCP_NATS_SUBJECT_PREFIX:-correction.live}
+    volumes:
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}/raw/rtcm-captures"
+        target: /data/nlgcp/raw/rtcm-captures
+        read_only: false
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NLGCP_DATA_ROOT: /data/nlgcp
+      NLGCP_DATABASE_URL: postgresql://${POSTGRES_USER:-nlgcp}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-nlgcp}
+      NLGCP_NATS_URL: "nats://${NATS_USER:-nlgcp}:${NATS_PASSWORD:?NATS_PASSWORD must be set}@nats:4222"
+      NLGCP_REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379/0"
+      NLGCP_INGESTOR_URL: http://gnss-ingestor:8081
+      # Supervisor workflow: control enabled, but the API container is
+      # unpublished — the only caller is the web container's server-side
+      # control proxy (/control-api), which holds the same token from
+      # server environment. The browser never sees it.
+      NLGCP_CONTROL_ENABLED: "true"
+      NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
+    # No depends_on (WS1): probes fail closed honestly when a neighbour is down.
+    volumes:
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}"
+        target: /data/nlgcp
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}/manifests"
+        target: /data/nlgcp/manifests
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}/working"
+        target: /data/nlgcp/working
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}/processed"
+        target: /data/nlgcp/processed
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${NLGCP_DATA_ROOT:?NLGCP_DATA_ROOT must be configured}/validation"
+        target: /data/nlgcp/validation
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_NLGCP_API_URL: "."
+    environment:
+      # Server-side only (never NEXT_PUBLIC): the /control-api route
+      # forwards gated POSTs to the API attaching NLGCP_CONTROL_TOKEN.
+      NLGCP_API_INTERNAL_URL: http://api:8000
+      NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
+      # Supervisor login gate for /dashboard + /control-api. Required in
+      # the deployment stack: the dashboard must not run open here.
+      NLGCP_SUPERVISOR_PASSWORD_HASH: "${NLGCP_SUPERVISOR_PASSWORD_HASH:?NLGCP_SUPERVISOR_PASSWORD_HASH must be set in .env.deploy (scripts/generate_supervisor_password_hash.py)}"
+      NLGCP_SUPERVISOR_SESSION_SECRET: "${NLGCP_SUPERVISOR_SESSION_SECRET:?NLGCP_SUPERVISOR_SESSION_SECRET must be set in .env.deploy}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  nginx:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    depends_on: [api, web]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${NGINX_PORT:-8080}:8080"
+    volumes:
+      - ../../infrastructure/deployment/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../infrastructure/deployment/certs:/etc/nginx/certs:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  postgres-data:
+  nats-data:
+  redis-data:

@@ -70,14 +70,48 @@ def capture_rtklib_provenance(binary_name: str = "rnx2rtkp") -> RtklibProvenance
     )
 
 
-def assert_recorded_rtklib(provenance: RtklibProvenance) -> None:
-    """Stop scientific execution if the installed RTKLIB binary has drifted."""
+def rtklib_engine_id(provenance: RtklibProvenance) -> str:
+    """Engine label recorded in every run manifest (ADR-014 point 3).
 
-    if not provenance.matches_recorded_phase1_binary:
-        raise RuntimeError(
-            "Installed rnx2rtkp SHA-256 does not match recorded Phase 1 provenance: "
-            f"{provenance.binary_sha256}"
-        )
+    - ``rtklib_2.4.2_p13_pinned``: binary SHA-256 equals the host-recorded
+      Phase 1 pin (archived evidence chain).
+    - ``rtklib_2.4.2_p13_container``: source-pinned in-container rebuild
+      accepted under ``NLGCP_RTKLIB_CONTAINER_PROVENANCE=1``; its own
+      binary SHA-256 is recorded alongside (never presented as the pin).
+    - ``rtklib_2.4.2_p13_unverified``: neither (assert_recorded_rtklib
+      rejects these on the host path before a manifest is written).
+    """
+    if provenance.matches_recorded_phase1_binary:
+        return "rtklib_2.4.2_p13_pinned"
+    import os
+
+    if os.environ.get("NLGCP_RTKLIB_CONTAINER_PROVENANCE", "").strip() in ("1", "true", "True"):
+        return "rtklib_2.4.2_p13_container"
+    return "rtklib_2.4.2_p13_unverified"
+
+
+def assert_recorded_rtklib(provenance: RtklibProvenance) -> None:
+    """Stop scientific execution if the installed RTKLIB binary has drifted.
+
+    Container provenance mode (ADR-014): when the deployment sets
+    ``NLGCP_RTKLIB_CONTAINER_PROVENANCE=1`` (the API image build does), a
+    source-pinned in-container rebuild is accepted; the observed binary
+    SHA-256 is still recorded verbatim in every run manifest
+    (``matches_recorded_binary`` will be False) so container runs are never
+    silently presented as bit-identical to the host-recorded Phase 1 binary.
+    Host runs without the env var keep the strict hash-equality failure.
+    """
+
+    if provenance.matches_recorded_phase1_binary:
+        return
+    import os
+
+    if os.environ.get("NLGCP_RTKLIB_CONTAINER_PROVENANCE", "").strip() in ("1", "true", "True"):
+        return
+    raise RuntimeError(
+        "Installed rnx2rtkp SHA-256 does not match recorded Phase 1 provenance: "
+        f"{provenance.binary_sha256}"
+    )
 
 
 def render_rtklib_config(

@@ -1,0 +1,7 @@
+Level,Validation_Tier,Status,Key_Observed_Metrics,Boundary_Caveat
+1,Unit Tests,VERIFIED,"210+ unit tests across caster, client, ingest, replay, 14E",Synthetic/unit scope
+2,Synthetic Integration,VERIFIED,10/10 lab demo PASS; 14 fault scenarios; 4+1 multi-client,SYNTHETIC_TEST_ONLY on NLGCP_TEST
+3,Local Loopback (127.0.0.1),VERIFIED,"str2str pull/push 11,451/11,451 B & 891 B reconnect; rtkrcv 95 fr / 15 ep",Finding F1 pacing; F4 path; rtkrcv adjweek()
+4,Archived-Data Replay,VERIFIED,"100% byte-exact 2,641 to 8,662 fr; 0 CRC/drop; pub p95 1.02-1.29 ms",CONTROLLED_HISTORICAL_REPLAY_NOT_LIVE_CORS
+5,External Network (WAN/Cellular),NOT PERFORMED / BLOCKED,WAN latency = NOT MEASURED; WAN packet loss = NOT MEASURED,Blocked by 127.0.0.1 guard & SEC-01..13 OPEN
+6,Live Nigerian CORS,BLOCKED_EXTERNAL_ACCESS,0 live streams ingested (NIGNET/SOGPOS/CORSLOCATE gated),Requires written credentials & Gate 3 closure

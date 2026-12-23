@@ -1,0 +1,9 @@
+Domain,Requirement_IDs,Mandatory_Principle,Verification_Method,Implementation_Status
+CORS & Ingestion,ING-REQ-001 to 005,Source-independent RTCM 3.x ingestion; arrival timestamping,L/R,Partially implemented (live CORS blocked)
+Offline/Replay Data,DAT-REQ-001 to 003,Immutable raw RINEX/nav archive; SHA-256 metadata,I/L/A,Implemented
+Epoch Alignment & QC,QC-REQ-001 to 004,"Epoch sync, gap/malformed detection, health exclusion",L/R/F,Partially implemented (offline v1.0 provisional)
+GNSS Processing,RTK/NRTK/AMB/ATM-REQ,"Single-base RTK, local NRTK, validated IAR, atmo modelling",A/R/F,Implemented (offline) / Experimental (NRTK/VRS)
+VRS & Hybrid Service,VRS-REQ-001 to 003; HYB-REQ-001 to 002,Fail-closed fallback VRS to single-base or degraded state,L/R/F,Implemented (Phase 8); operational VRS blocked
+Correction Distribution,NTRIP-REQ-001 to 004,Standard NTRIP delivery; separate auth; HA recovery,L/F,Partially implemented (127.0.0.1 loopback only)
+Control Platform,PLAT-REQ-001 to 004,Control plane adjacent to correction path; RBAC/devices,L,Partially implemented (read-only Ops; CP-01 demo)
+Non-Functional & Security,NFR-INT/HA/OBS-001,Integrity before uptime; segmented ports; audited config,I/L/F,Partially implemented (SEC-14 lab; SEC-01..13 open)

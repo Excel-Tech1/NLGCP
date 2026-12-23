@@ -50,3 +50,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config --quiet
+
+  api-container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pytest==8.4.2
+      - run: docker build -f apps/api/Dockerfile -t nlgcp-api:ci .
+      - run: NLGCP_API_CONTAINER_TEST=1 NLGCP_API_IMAGE=nlgcp-api:ci pytest tests/container -q
