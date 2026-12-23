@@ -9,6 +9,7 @@ import { GnssProcessingPanel } from "../components/overview/GnssProcessingPanel"
 import { HistoricalReplayPanel } from "../components/overview/HistoricalReplayPanel";
 import { NtripActivityPanel } from "../components/overview/NtripActivityPanel";
 import { RecentEventsPanel } from "../components/overview/RecentEventsPanel";
+import { RuntimeNetworkPanel } from "../components/overview/RuntimeNetworkPanel";
 import { RtcmTelemetryPanel } from "../components/overview/RtcmTelemetryPanel";
 import { StationInspectorPanel } from "../components/overview/StationInspectorPanel";
 import { StationSummaryPanel } from "../components/overview/StationSummaryPanel";
@@ -61,7 +62,7 @@ export default function OpsDashboard() {
       value: stations ? formatCount(stations.count) : "N/A",
       unavailable: !stations,
       meta: stations ? "B-04 Archive" : "Awaiting API",
-      state: stations ? "HEALTHY" : "UNKNOWN",
+      state: stations ? (stations.count > 0 ? "HEALTHY" : "DEGRADED") : "UNKNOWN",
     },
     {
       id: "connected",
@@ -93,7 +94,11 @@ export default function OpsDashboard() {
       value: mountpointCount !== null ? formatCount(mountpointCount) : "N/A",
       unavailable: mountpointCount === null,
       meta: mountpoints?.attached ? "127.0.0.1 Caster" : "Caster Detached",
-      state: mountpoints?.attached ? "HEALTHY" : "UNAVAILABLE",
+      state: mountpoints?.attached
+        ? mountpointCount !== null && mountpointCount > 0
+          ? classifySubsystemStatus(casterStatus?.caster_status)
+          : "DEGRADED"
+        : "UNAVAILABLE",
     },
     {
       id: "clients",
@@ -101,7 +106,10 @@ export default function OpsDashboard() {
       value: clients ? formatCount(clients.active_count) : "N/A",
       unavailable: !clients,
       meta: casterStatus?.attached ? "Active Loopback" : "Loopback Idle",
-      state: classifySubsystemStatus(casterStatus?.caster_status),
+      state:
+        casterStatus?.attached && clients && clients.active_count === 0
+          ? "DEGRADED"
+          : classifySubsystemStatus(casterStatus?.caster_status),
     },
     {
       id: "rtcm_frames",
@@ -112,7 +120,7 @@ export default function OpsDashboard() {
       unavailable: !casterStatus?.attached,
       meta: rtcm ? `${formatCount(rtcm.counters.frames_encoded_total)} encoded` : "No Counters",
       state: casterStatus?.attached
-        ? (casterStatus.crc_failures ?? 0) > 0
+        ? (casterStatus.crc_failures ?? 0) > 0 || (casterStatus.rtcm_frames_transmitted ?? 0) === 0
           ? "DEGRADED"
           : "HEALTHY"
         : "UNAVAILABLE",
@@ -215,7 +223,21 @@ export default function OpsDashboard() {
         </div>
       </section>
 
-      {/* ZONE 3: Historical Replay & GNSS Processing Telemetry */}
+      {/* ZONE 3: Platform truth first (MC-03 fix: status/capability precede
+          lab research detail so the 10-second answer is not buried) */}
+      <PlatformStatusPanel snapshot={snapshot} />
+      <CapabilityOverviewPanel
+        readiness={readiness}
+        casterStatus={casterStatus}
+        archiveDatasetCount={
+          snapshot.replay.data ? snapshot.replay.data.available_datasets.length : null
+        }
+      />
+
+      <SubsystemHealthMatrix snapshot={snapshot} />
+      <RuntimeNetworkPanel snapshot={snapshot} />
+
+      {/* ZONE 4: Historical Replay & GNSS Processing Telemetry (lab/research) */}
       <HistoricalReplayPanel
         replay={snapshot.replay.data}
         loading={isInitialLoading}
@@ -227,17 +249,13 @@ export default function OpsDashboard() {
         errorMessage={snapshot.processing.errorMessage}
       />
 
-      <PlatformStatusPanel snapshot={snapshot} />
-      <CapabilityOverviewPanel readiness={readiness} />
-
-      <SubsystemHealthMatrix snapshot={snapshot} />
-
       <div className="mc-grid-2">
         <CorrectionSummaryPanel engine={engine} readiness={readiness} />
         <RtcmTelemetryPanel
           rtcm={rtcm}
           casterStatus={casterStatus}
           diagnostics={diagnostics}
+          readiness={readiness}
           loading={isInitialLoading}
           errorMessage={snapshot.rtcm.errorMessage}
         />

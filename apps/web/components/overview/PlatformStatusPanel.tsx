@@ -2,8 +2,10 @@
 
 /** Platform status (MC-03): each row derives from a real snapshot field. */
 
-import { classifySubsystemStatus } from "../../lib/api/status";
+import { classifyRtcmFamilyState, classifySubsystemStatus } from "../../lib/api/status";
 import type { EndpointResult, TelemetrySnapshot } from "../../lib/api/types";
+import { classifyProcessingState } from "./GnssProcessingPanel";
+import { classifyReplayState } from "./HistoricalReplayPanel";
 import { formatUtcTimeShort } from "../../lib/format";
 import { Panel } from "../ui/Panel";
 import { StatusBadge } from "../ui/StatusBadge";
@@ -19,24 +21,61 @@ interface Row {
   labelText?: string;
 }
 
-function fromEndpoint<T>(result: EndpointResult<T>, label: string, okDetail: string): Row {
+function unavailableRow<T>(result: EndpointResult<T>, label: string, okDetail: string, okState: Row["state"]): Row {
+  // Transport success alone is never HEALTHY: callers pass the state derived
+  // from the subsystem's own status field.
   return {
     label,
     detail: result.ok ? okDetail : (result.errorMessage ?? "UNAVAILABLE"),
-    state: result.ok ? "HEALTHY" : "UNAVAILABLE",
+    state: result.ok ? okState : "UNAVAILABLE",
   };
 }
 
 export function PlatformStatusPanel({ snapshot }: PlatformStatusPanelProps) {
+  const health = snapshot.health.data;
+  const replay = snapshot.replay.data;
+  const processing = snapshot.processing.data;
+  const rtcmGate = snapshot.readiness.data?.gates?.phase11_rtcm_registry_max_status;
+  const rtcmFamilies = snapshot.rtcm.data?.message_families ?? [];
+  const rtcmDerived = rtcmGate
+    ?? (rtcmFamilies.some((f) => f.status === "REAL_INPUT_VALIDATED")
+      ? "REAL_INPUT_VALIDATED"
+      : rtcmFamilies.length > 0
+        ? "SYNTHETICALLY_VALIDATED"
+        : undefined);
   const rows: Row[] = [
-    fromEndpoint(snapshot.health, "Control-plane API", snapshot.health.data ? `process ${snapshot.health.data.process_health}` : "responding"),
-    fromEndpoint(snapshot.stations, "Station catalogue", snapshot.stations.data ? `${snapshot.stations.data.count} archived stations` : "responding"),
-    fromEndpoint(snapshot.replay, "Historical archive replay", snapshot.replay.data ? `${snapshot.replay.data.available_datasets.length} replay datasets` : "responding"),
-    fromEndpoint(snapshot.processing, "Research processing (RTKLIB)", snapshot.processing.data ? `engine ${snapshot.processing.data.engine.rtklib_tag}` : "responding"),
+    unavailableRow(
+      snapshot.health,
+      "Control-plane API",
+      health ? `process ${health.process_health}` : "responding (no health payload)",
+      health ? classifySubsystemStatus(health.process_health) : "UNKNOWN",
+    ),
+    unavailableRow(
+      snapshot.stations,
+      "Station catalogue",
+      snapshot.stations.data ? `${snapshot.stations.data.count} archived stations` : "responding (no payload)",
+      snapshot.stations.data && snapshot.stations.data.count > 0 ? "HEALTHY" : "DEGRADED",
+    ),
+    unavailableRow(
+      snapshot.replay,
+      "Historical archive replay",
+      replay ? `${replay.replay_state} · ${replay.available_datasets.length} replay datasets` : "responding (no payload)",
+      replay ? classifyReplayState(replay.replay_state) : "UNKNOWN",
+    ),
+    unavailableRow(
+      snapshot.processing,
+      "Research processing (RTKLIB)",
+      processing ? `${processing.processing_state} · engine ${processing.engine.rtklib_tag}` : "responding (no payload)",
+      processing ? classifyProcessingState(processing.processing_state) : "UNKNOWN",
+    ),
     {
       label: "RTCM generation registry",
-      detail: snapshot.rtcm.data ? `${snapshot.rtcm.data.message_families.length} message families` : "UNAVAILABLE",
-      state: snapshot.rtcm.data ? "HEALTHY" : "UNAVAILABLE",
+      detail: snapshot.rtcm.data
+        ? `${snapshot.rtcm.data.message_families.length} message families · max ${rtcmDerived ?? "UNKNOWN"}`
+        : "UNAVAILABLE",
+      state: snapshot.rtcm.data
+        ? classifyRtcmFamilyState(rtcmDerived).state
+        : "UNAVAILABLE",
     },
     {
       label: "NTRIP caster (loopback)",

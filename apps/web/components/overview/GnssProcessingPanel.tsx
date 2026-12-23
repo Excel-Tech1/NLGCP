@@ -23,10 +23,11 @@ const PROCESSING_STATE_LABELS: Record<string, string> = {
   CORRECTION_GENERATION_FAILED: "CORRECTION GENERATION FAILED",
 };
 
-function classifyProcessingState(raw: string | undefined): SystemState {
+export function classifyProcessingState(raw: string | undefined): SystemState {
   const token = (raw ?? "").trim().toUpperCase();
   if (token === "COMPLETED" || token === "CORRECTION_GENERATION_COMPLETED") {
-    return "HEALTHY";
+    // Historical terminal state: not current health evidence.
+    return "UNKNOWN";
   }
   if (token === "VALIDATING_DATASET" || token === "QUEUED" || token === "RUNNING") {
     return "DEGRADED";

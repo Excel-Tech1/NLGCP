@@ -9,6 +9,9 @@ export function OperationalSafetyBar() {
   const health = snapshot.health.data;
   const readiness = snapshot.readiness.data;
 
+  // Policy annunciator: these are governance invariants, displayed as
+  // constants and overridden by backend-asserted values when present.
+  // (Sourced-data panels instead show UNAVAILABLE when the backend is silent.)
   const phase6 = formatValue(engine?.phase6_operational_spatial_default, "ZERO");
   const phase7 = formatValue(engine?.phase7_operational_vrs_mode, "VRS_GEOMETRY_ONLY");
   const phase11 = formatValue(

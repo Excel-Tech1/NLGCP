@@ -69,8 +69,13 @@ describe("2026 Master Programme views", () => {
       </TelemetryProvider>,
     );
     expect(screen.getAllByText(/HISTORICAL DATA REPLAY — NOT LIVE CORS/).length).toBeGreaterThan(0);
-    expect(screen.getByText("2011-12-05_igs08_fixed_vrs")).toBeInTheDocument();
+    expect(screen.getAllByText("2011-12-05_igs08_fixed_vrs").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Start replay" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run software rover" })).toBeInTheDocument();
     expect(screen.getByText("AUTHENTIC ARCHIVE")).toBeInTheDocument();
+    // Archived-data labelling on the new rover/processing result surfaces.
+    expect(screen.getByText(/ARCHIVED DATA — every run listed here/)).toBeInTheDocument();
+    expect(screen.getByText(/ARCHIVED DATA products/)).toBeInTheDocument();
   });
 
   it("Software Rover view shows the physical-rover BLOCKED boundary", async () => {

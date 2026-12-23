@@ -26,10 +26,33 @@ export function buildNineSubsystemMatrix(snapshot: TelemetrySnapshot): Subsystem
   const diag = snapshot.diagnostics.data;
   const readiness = snapshot.readiness.data;
 
-  const dbRaw = health?.database_status ?? (apiState === "UNAVAILABLE" ? "UNAVAILABLE" : "UNKNOWN");
-  const natsRaw = health?.nats_status ?? (apiState === "UNAVAILABLE" ? "UNAVAILABLE" : "UNKNOWN");
-  const ingRaw = health?.ingestor_status ?? (apiState === "UNAVAILABLE" ? "UNAVAILABLE" : "UNKNOWN");
+  // Infrastructure rows are sourced from the live /infrastructure/status
+  // probes. The health-summary database/nats/ingestor fields are never
+  // probed by that endpoint and are not used as evidence here.
+  const probes = snapshot.infrastructure?.data?.probes ?? [];
+  const probeByName = new Map(probes.map((p) => [p.name, p]));
+  const probeOf = (name: string) => probeByName.get(name) ?? null;
+  const probeState = (name: string): SystemState => {
+    const probe = probeOf(name);
+    if (!probe) return "UNKNOWN";
+    if (probe.status === "CONNECTED") return "HEALTHY";
+    if (probe.status === "NOT_CONFIGURED") return "UNKNOWN";
+    return classifySubsystemStatus(probe.status);
+  };
+  const probeDetail = (name: string, fallback: string): string => {
+    const probe = probeOf(name);
+    if (!probe) return fallback;
+    const latency =
+      probe.latency_ms === null ? "" : ` · ${formatLatencyMs(probe.latency_ms)}`;
+    return `${probe.detail}${latency}`;
+  };
+  const ingProbe = probeOf("gnss-ingestor");
+  const ingRaw = ingProbe?.status ?? "NOT PROBED";
   const liveCorsRaw = stations?.live_cors_ingestion_status;
+  const stationsHealth = snapshot.stationsHealth?.data ?? null;
+  const stationsHealthLive = stationsHealth
+    ? stationsHealth.stations.filter((s) => s.live_stream_connected).length
+    : null;
 
   const ingestionState: SystemState =
     classifySubsystemStatus(liveCorsRaw) === "BLOCKED"
@@ -79,47 +102,46 @@ export function buildNineSubsystemMatrix(snapshot: TelemetrySnapshot): Subsystem
     {
       id: "postgres",
       name: "PostgreSQL / PostGIS",
-      state: classifySubsystemStatus(dbRaw),
-      rawToken: dbRaw,
-      source: "health.database_status",
-      detail:
-        dbRaw === "UNKNOWN"
-          ? "Not actively probed in standalone API mode"
-          : `Reported state: ${dbRaw}`,
+      state: probeState("postgresql"),
+      rawToken: probeOf("postgresql")?.status ?? "NOT PROBED",
+      source: "/infrastructure/status probe",
+      detail: probeDetail("postgresql", "Infrastructure probe unavailable; health never inferred"),
     },
     {
       id: "nats",
       name: "NATS JetStream",
-      state: classifySubsystemStatus(natsRaw),
-      rawToken: natsRaw,
-      source: "health.nats_status",
+      state: probeState("nats"),
+      rawToken: probeOf("nats")?.status ?? "NOT PROBED",
+      source: "/infrastructure/status probe",
       detail: health?.event_bus_stats
-        ? `In-process bus: ${health.event_bus_stats.published_total} pub / ${health.event_bus_stats.retained} ret`
-        : "Not actively probed; in-process event bus detached",
+        ? `${probeDetail("nats", "Infrastructure probe unavailable")} · in-process bus: ${health.event_bus_stats.published_total} pub / ${health.event_bus_stats.retained} ret`
+        : probeDetail("nats", "Infrastructure probe unavailable; health never inferred"),
     },
     {
       id: "redis",
       name: "Redis Cache",
-      state: "UNKNOWN",
-      rawToken: "NOT MONITORED",
-      source: "No API endpoint",
-      detail: "Not exposed by /api/v1/health/summary; health never inferred",
+      state: probeState("redis"),
+      rawToken: probeOf("redis")?.status ?? "NOT PROBED",
+      source: "/infrastructure/status probe",
+      detail: probeDetail("redis", "Infrastructure probe unavailable; health never inferred"),
     },
     {
       id: "ingestion",
       name: "GNSS Ingestion",
       state: ingestionState,
       rawToken: liveCorsRaw ? "STAGE B BLOCKED" : ingRaw,
-      source: "ingestor_status · live_cors",
-      detail: `Ingestor: ${ingRaw} · External CORS unauthorized`,
+      source: "/infrastructure/status gnss-ingestor probe · live_cors",
+      detail: `Ingestor probe: ${ingRaw} · External CORS unauthorized`,
     },
     {
       id: "station_monitor",
       name: "Station Monitoring",
-      state: "UNAVAILABLE",
-      rawToken: "NO LIVE DAEMON",
-      source: "services/station-monitor",
-      detail: "Archive B-04 provenance only; no live epoch QC daemon",
+      state: stationsHealth ? (stationsHealthLive && stationsHealthLive > 0 ? "DEGRADED" : "UNAVAILABLE") : "UNAVAILABLE",
+      rawToken: stationsHealth ? "NO LIVE FEED" : "NO LIVE DAEMON",
+      source: "/stations/health",
+      detail: stationsHealth
+        ? `${stationsHealth.count} catalogue stations · ${stationsHealthLive ?? 0} live-connected · last-seen/freshness unavailable`
+        : "Archive B-04 provenance only; no live epoch QC daemon",
     },
     {
       id: "correction",

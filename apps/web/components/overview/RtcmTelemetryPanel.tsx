@@ -8,6 +8,7 @@ import type {
   DiagnosticsSummaryResponse,
   RtcmMessageFamilyRecord,
   RtcmStatsResponse,
+  ScientificReadinessResponse,
 } from "../../lib/api/types";
 import { formatCount, formatUtcTimeShort, formatValue } from "../../lib/format";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
@@ -18,8 +19,32 @@ export interface RtcmTelemetryPanelProps {
   rtcm: RtcmStatsResponse | null;
   casterStatus: CasterStatusResponse | null;
   diagnostics: DiagnosticsSummaryResponse | null;
+  readiness?: ScientificReadinessResponse | null;
   loading?: boolean;
   errorMessage?: string | null;
+}
+
+const RTCM_MATURITY_RANK: Record<string, number> = {
+  REAL_INPUT_VALIDATED: 3,
+  SYNTHETICALLY_VALIDATED: 2,
+  DECLARED: 1,
+  SCAFFOLDED: 1,
+  BLOCKED: 0,
+};
+
+function derivedRtcmMax(
+  readiness: ScientificReadinessResponse | null | undefined,
+  families: RtcmMessageFamilyRecord[],
+): string {
+  const gate = readiness?.gates?.phase11_rtcm_registry_max_status;
+  if (gate) return gate;
+  let best: RtcmMessageFamilyRecord | null = null;
+  for (const fam of families) {
+    if (!best || (RTCM_MATURITY_RANK[fam.status] ?? 0) > (RTCM_MATURITY_RANK[best.status] ?? 0)) {
+      best = fam;
+    }
+  }
+  return best ? best.status : "UNKNOWN";
 }
 
 interface RtcmOverviewRow {
@@ -33,6 +58,7 @@ export function RtcmTelemetryPanel({
   rtcm,
   casterStatus,
   diagnostics,
+  readiness,
   loading = false,
   errorMessage = null,
 }: RtcmTelemetryPanelProps) {
@@ -112,7 +138,7 @@ export function RtcmTelemetryPanel({
       headingId="sec-rtcm-telemetry"
       actions={
         <>
-          <span className="mc-header-meta mc-mono">MAX: SYNTHETICALLY VALIDATED</span>
+          <span className="mc-header-meta mc-mono">MAX: {derivedRtcmMax(readiness, families)}</span>
           <Link href="/dashboard/rtcm" className="mc-btn mc-btn--compact">
             RTCM Monitor
           </Link>

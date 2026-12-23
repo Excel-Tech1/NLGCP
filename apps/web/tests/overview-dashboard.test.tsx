@@ -2,6 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import OpsDashboard from "../app/ops-dashboard";
+import { CapabilityOverviewPanel } from "../components/overview/CapabilityOverviewPanel";
+import { PlatformStatusPanel } from "../components/overview/PlatformStatusPanel";
+import { RuntimeNetworkPanel } from "../components/overview/RuntimeNetworkPanel";
 import { buildNineSubsystemMatrix } from "../components/overview/SubsystemHealthMatrix";
 import { MissionControlShell } from "../components/shell/MissionControlShell";
 import { TelemetryProvider } from "../components/shell/TelemetryProvider";
@@ -264,6 +267,64 @@ function makeFullOverviewSnapshot(): TelemetrySnapshot {
       security_findings: { open: 13, total: 14 },
       notice: "Control-plane availability does NOT imply operational approval.",
     }),
+    infrastructure: ok("/api/v1/infrastructure/status", {
+      timestamp_utc: now,
+      probes: [
+        { name: "postgresql", status: "CONNECTED", detail: "TCP reachable", latency_ms: 1.1, operational_approved: false },
+        { name: "nats", status: "CONNECTED", detail: "INFO handshake", latency_ms: 1.2, operational_approved: false },
+        { name: "redis", status: "CONNECTED", detail: "PING replied +PONG", latency_ms: 0.8, operational_approved: false },
+        { name: "gnss-ingestor", status: "CONNECTED", detail: "GET /health responded", latency_ms: 1.5, operational_approved: false },
+      ],
+      connected: ["postgresql", "nats", "redis", "gnss-ingestor"],
+      configured_count: 4,
+      note: "Probes are read-only reachability checks.",
+      operational_approved: false,
+    }),
+    runtime: ok("/api/v1/runtime/status", {
+      timestamp_utc: now,
+      state: "AVAILABLE",
+      reason: "loopback lab attachments",
+      caster: "ATTACHED",
+      replay: "ATTACHED",
+      processing: "ATTACHED",
+      control_enabled: false,
+      operational_approved: false,
+      operational_classification: "FORBIDDEN",
+    }),
+    network: ok("/api/v1/network/status", {
+      timestamp_utc: now,
+      attached: true,
+      status: "ATTACHED",
+      mode: "GEOMETRY_ONLY",
+      allow_experimental: false,
+      spatial_method: "ZERO",
+      catalogue_stations: 13,
+      observed_stations: 0,
+      classification: "RESEARCH_VALIDATION_ONLY",
+      operational_approved: false,
+      operational_classification: "FORBIDDEN",
+    }),
+    stationsHealth: ok("/api/v1/stations/health", {
+      timestamp_utc: now,
+      count: 3,
+      live_cors_ingestion_status: "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
+      stations: [
+        {
+          station_id: "OSGF",
+          classification: "HISTORICAL_ARCHIVE_OFFLINE",
+          health: "UNAVAILABLE_NO_LIVE_FEED",
+          live_stream_connected: false,
+          last_seen_utc: null,
+          data_freshness: "UNAVAILABLE",
+          constellation_availability: "UNKNOWN_FROM_CATALOGUE",
+          epoch_count: 1,
+          reference_frames: ["IGS08"],
+          truth_ready_any: true,
+          scientific_validity: null,
+        },
+      ],
+      operational_approved: false,
+    }),
     lastAttemptUtc: now,
     lastSuccessfulApiUpdateUtc: now,
     lastDataReceivedUtc: "2026-11-29T19:29:45.000Z",
@@ -274,7 +335,7 @@ function makeFullOverviewSnapshot(): TelemetrySnapshot {
 }
 
 describe("Stage 13C Mission Control Overview Dashboard", () => {
-  it("reports all 9 subsystems explicitly and never infers health for unmonitored Redis or Station Monitoring", () => {
+  it("reports all 9 subsystems from live infrastructure/stations-health probes (MC-03)", () => {
     const snap = makeFullOverviewSnapshot();
     const matrix = buildNineSubsystemMatrix(snap);
 
@@ -283,12 +344,25 @@ describe("Stage 13C Mission Control Overview Dashboard", () => {
     expect(byId.api.state).toBe("HEALTHY");
     expect(byId.postgres.state).toBe("HEALTHY");
     expect(byId.nats.state).toBe("HEALTHY");
-    expect(byId.redis.state).toBe("UNKNOWN");
-    expect(byId.redis.rawToken).toBe("NOT MONITORED");
+    // Redis is now genuinely probed via /infrastructure/status.
+    expect(byId.redis.state).toBe("HEALTHY");
+    expect(byId.redis.rawToken).toBe("CONNECTED");
     expect(byId.ingestion.state).toBe("BLOCKED");
     expect(byId.station_monitor.state).toBe("UNAVAILABLE");
+    expect(byId.station_monitor.rawToken).toBe("NO LIVE FEED");
     expect(byId.correction.state).toBe("BLOCKED");
     expect(byId.ntrip.state).toBe("HEALTHY");
+  });
+
+  it("does not infer infrastructure health when probes are unavailable (MC-03)", () => {
+    const snap = makeFullOverviewSnapshot();
+    snap.infrastructure = { ...snap.infrastructure, ok: false, data: null };
+    const byId = Object.fromEntries(
+      buildNineSubsystemMatrix(snap).map((m) => [m.id, m]),
+    );
+    expect(byId.redis.state).toBe("UNKNOWN");
+    expect(byId.redis.rawToken).toBe("NOT PROBED");
+    expect(byId.postgres.state).toBe("UNKNOWN");
   });
 
   it("plots only verified API stations on the offline SVG map, omits unverified stations, and syncs selection with the roster", async () => {
@@ -307,10 +381,9 @@ describe("Stage 13C Mission Control Overview Dashboard", () => {
     expect(within(mapPanel).getByText("2 PLOTTED")).toBeInTheDocument();
     expect(within(mapPanel).getByText(/Omitted from map/i)).toHaveTextContent("UNVR");
 
-    // Default selection focuses OSGF
+    // MC-03: no implicit default selection — inspector prompts first.
     const inspector = screen.getByLabelText("Selected station telemetry");
-    expect(within(inspector).getByText("OSGF")).toBeInTheDocument();
-    expect(within(inspector).getByText(/9\.0277°N, 7\.4863°E/)).toBeInTheDocument();
+    expect(within(inspector).getByText(/No station selected/i)).toBeInTheDocument();
 
     // Selecting RUST via the Reference Stations roster updates the map inspector
     const stationsPanel = screen.getByRole("region", { name: "Reference Stations" });
@@ -361,5 +434,64 @@ describe("Stage 13C Mission Control Overview Dashboard", () => {
     const eventsPanel = screen.getByRole("region", { name: "Recent System Events" });
     expect(within(eventsPanel).getByText("AUTH_REJECTED")).toBeInTheDocument();
     expect(within(eventsPanel).getByText("HTTP_401_UNAUTHORIZED")).toBeInTheDocument();
+  });
+
+  it("MC-03: platform status derives from subsystem state, not HTTP 200 (replay ERROR is not HEALTHY)", () => {
+    const snap = makeFullOverviewSnapshot();
+    const now = "2026-11-29T19:30:00.000Z";
+    snap.replay = {
+      endpoint: "/api/v1/replay/status",
+      ok: true,
+      data: {
+        replay_state: "ERROR",
+        available_datasets: [],
+        selected_dataset: null,
+        progress: null,
+        replay_speed: 1,
+        loop_enabled: false,
+        current_historical_timestamp_utc: null,
+        first_historical_timestamp_utc: null,
+        last_historical_timestamp_utc: null,
+        message_type_counts: {},
+        caster: { caster_status: "NOT_ATTACHED", active_clients: 0, crc_failures: 0, mountpoint: null } as never,
+        caster_frames_published: 0,
+        event_bus: { attached: false, events_published: 0 } as never,
+        stations: [],
+        source_classification: "HISTORICAL_REPLAY",
+        safety_notice: "HISTORICAL DATA REPLAY — NOT LIVE CORS",
+        errors: [],
+        warnings: [],
+      } as never,
+      statusCode: 200,
+      errorKind: null,
+      errorMessage: null,
+      latencyMs: 2.4,
+      fetchedAtUtc: now,
+    };
+
+    const { container } = render(<PlatformStatusPanel snapshot={snap} />);
+    expect(container.textContent).toContain("ERROR");
+    const rows = Array.from(container.querySelectorAll("tbody tr"));
+    const replayRow = rows.find((r) => r.textContent?.includes("Historical archive replay"));
+    expect(replayRow?.getAttribute("data-status-state") ?? replayRow?.innerHTML).toBeTruthy();
+    expect(replayRow?.innerHTML).toContain("UNAVAILABLE");
+    expect(replayRow?.innerHTML).not.toContain("HEALTHY");
+  });
+
+  it("MC-03: capability panel shows UNKNOWN when no archive/caster evidence is supplied", () => {
+    render(<CapabilityOverviewPanel readiness={null} />);
+    const panel = screen.getByRole("region", { name: "Capability Overview" });
+    expect(within(panel).getByText(/Historical GNSS archives/)).toBeInTheDocument();
+    // No unconditional AVAILABLE/HEALTHY for archives without data.
+    expect(within(panel).queryByText("AVAILABLE")).not.toBeInTheDocument();
+  });
+
+  it("MC-03: runtime/network panel renders supervised attachments and GEOMETRY_ONLY network state", () => {
+    const snap = makeFullOverviewSnapshot();
+    render(<RuntimeNetworkPanel snapshot={snap} />);
+    const panel = screen.getByRole("region", { name: "Supervised Runtime & Network Engine" });
+    expect(within(panel).getAllByText(/GEOMETRY_ONLY/).length).toBeGreaterThan(0);
+    expect(within(panel).getByText(/DISABLED by default/)).toBeInTheDocument();
+    expect(within(panel).getAllByText(/NO LIVE FEED/).length).toBeGreaterThan(0);
   });
 });

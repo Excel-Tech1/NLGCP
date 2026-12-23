@@ -51,7 +51,11 @@ export function StationSummaryPanel({
           </span>
           <StatusBadge
             state={classifySubsystemStatus(stationsData?.live_cors_ingestion_status)}
-            label={stationsData ? "BLOCKED" : "UNKNOWN"}
+            label={
+              stationsData
+                ? classifySubsystemStatus(stationsData.live_cors_ingestion_status)
+                : "UNKNOWN"
+            }
           />
         </div>
       }

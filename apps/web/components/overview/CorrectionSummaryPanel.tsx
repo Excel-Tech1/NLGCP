@@ -36,8 +36,8 @@ export function CorrectionSummaryPanel({ engine, readiness }: CorrectionSummaryP
       }
       footer={
         <span>
-          Operational Atmos <code>BEST = {formatValue(engine?.phase6_operational_spatial_default, "ZERO")}</code>{" "}
-          · Operational VRS <code>{formatValue(engine?.phase7_operational_vrs_mode, "VRS_GEOMETRY_ONLY")}</code>{" "}
+          Operational Atmos <code>BEST = {formatValue(engine?.phase6_operational_spatial_default, "UNAVAILABLE")}</code>{" "}
+          · Operational VRS <code>{formatValue(engine?.phase7_operational_vrs_mode, "UNAVAILABLE")}</code>{" "}
           · Experimental Fixed-VRS is research-only and never operational.
         </span>
       }
@@ -69,7 +69,7 @@ export function CorrectionSummaryPanel({ engine, readiness }: CorrectionSummaryP
                 </div>
               </td>
               <td>
-                Policy <code>{formatValue(engine?.decision_policy_version, "v1.0")}</code> fallback;
+                Policy <code>{formatValue(engine?.decision_policy_version, "UNAVAILABLE")}</code> fallback;
                 live CORS stream unavailable. Activity: <code>NOT AVAILABLE</code>.
               </td>
             </tr>
@@ -88,7 +88,7 @@ export function CorrectionSummaryPanel({ engine, readiness }: CorrectionSummaryP
               </td>
               <td>
                 Op spatial default{" "}
-                <code>{formatValue(engine?.phase6_operational_spatial_default, "ZERO")}</code>;
+                <code>{formatValue(engine?.phase6_operational_spatial_default, "UNAVAILABLE")}</code>;
                 causal B-05:{" "}
                 <code>{formatValue(gates.b05_causal_atmosphere, "RESEARCH ONLY")}</code>.
               </td>
@@ -100,8 +100,8 @@ export function CorrectionSummaryPanel({ engine, readiness }: CorrectionSummaryP
               <td>
                 <div className="mc-cell-stack">
                   <StatusBadge
-                    state={classifySubsystemStatus(gates.phase8_automatic_vrs ?? "BLOCKED")}
-                    label={formatValue(gates.phase8_automatic_vrs, "BLOCKED")}
+                    state={classifySubsystemStatus(gates.phase8_automatic_vrs)}
+                    label={formatValue(gates.phase8_automatic_vrs, "UNKNOWN")}
                   />
                   <ProvenanceBadge
                     provenance="RESEARCH_ONLY"
@@ -111,7 +111,7 @@ export function CorrectionSummaryPanel({ engine, readiness }: CorrectionSummaryP
               </td>
               <td>
                 Op mode{" "}
-                <code>{formatValue(engine?.phase7_operational_vrs_mode, "VRS_GEOMETRY_ONLY")}</code>
+                <code>{formatValue(engine?.phase7_operational_vrs_mode, "UNAVAILABLE")}</code>
                 ; op VRS permitted:{" "}
                 <code>{engine ? String(engine.operational_vrs_permitted) : "UNKNOWN"}</code>.
               </td>

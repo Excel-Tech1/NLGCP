@@ -7,13 +7,21 @@
  * gate exists. FKP/MAC have no gate/backend: labelled not implemented.
  */
 
-import type { ScientificReadinessResponse } from "../../lib/api/types";
+import { classifyRtcmFamilyState, classifySubsystemStatus } from "../../lib/api/status";
+import type {
+  CasterStatusResponse,
+  ScientificReadinessResponse,
+} from "../../lib/api/types";
 import { Panel } from "../ui/Panel";
 import { StatusBadge } from "../ui/StatusBadge";
 import type { SystemState } from "../../lib/api/types";
 
 export interface CapabilityOverviewPanelProps {
   readiness: ScientificReadinessResponse | null;
+  /** Live caster payload; without it the NTRIP row must not claim health. */
+  casterStatus?: CasterStatusResponse | null;
+  /** Verified replay dataset count when the replay endpoint has responded. */
+  archiveDatasetCount?: number | null;
 }
 
 interface CapabilityRow {
@@ -23,14 +31,29 @@ interface CapabilityRow {
   evidence: string;
 }
 
-export function CapabilityOverviewPanel({ readiness }: CapabilityOverviewPanelProps) {
+export function CapabilityOverviewPanel({
+  readiness,
+  casterStatus,
+  archiveDatasetCount,
+}: CapabilityOverviewPanelProps) {
   const gates = readiness?.gates ?? {};
+  const liveCorsGate = gates.phase10_live_cors_ingestion;
   const rows: CapabilityRow[] = [
     {
       capability: "Historical GNSS archives",
-      status: "AVAILABLE",
-      state: "HEALTHY",
-      evidence: "Archive catalogue (B-00 datasets)",
+      status:
+        archiveDatasetCount === null || archiveDatasetCount === undefined
+          ? "UNAVAILABLE"
+          : archiveDatasetCount > 0
+            ? "AVAILABLE"
+            : "EMPTY",
+      state:
+        archiveDatasetCount === null || archiveDatasetCount === undefined
+          ? "UNKNOWN"
+          : archiveDatasetCount > 0
+            ? "HEALTHY"
+            : "DEGRADED",
+      evidence: "Archive catalogue (B-00 datasets) via replay endpoint",
     },
     {
       capability: "Multi-GNSS research processing",
@@ -41,45 +64,57 @@ export function CapabilityOverviewPanel({ readiness }: CapabilityOverviewPanelPr
     {
       capability: "RTCM generation",
       status: gates.phase11_rtcm_registry_max_status ?? "UNAVAILABLE",
-      state: gates.phase11_rtcm_registry_max_status ? "DEGRADED" : "UNKNOWN",
+      state: classifyRtcmFamilyState(gates.phase11_rtcm_registry_max_status).state,
       evidence: "RTCM registry + independent decoders",
     },
     {
       capability: "NTRIP loopback",
-      status: gates.phase12_network_boundary ?? "UNAVAILABLE",
-      state: gates.phase12_network_boundary ? "HEALTHY" : "UNKNOWN",
-      evidence: "Loopback test evidence (127.0.0.1 only)",
+      status: casterStatus
+        ? casterStatus.attached
+          ? (gates.phase12_network_boundary ?? casterStatus.caster_status)
+          : "CASTER DETACHED"
+        : "UNAVAILABLE",
+      state: casterStatus
+        ? casterStatus.attached
+          ? classifySubsystemStatus(casterStatus.caster_status)
+          : "UNAVAILABLE"
+        : "UNKNOWN",
+      evidence: "Loopback only (127.0.0.1); live caster state, not ledger alone",
     },
     {
       capability: "Live CORS ingestion",
-      status: gates.phase10_live_cors_ingestion ?? "UNAVAILABLE",
-      state: "BLOCKED",
-      evidence: "No authorised live credentials",
+      status: liveCorsGate ?? "UNAVAILABLE",
+      state: liveCorsGate ? classifySubsystemStatus(liveCorsGate) : "UNKNOWN",
+      evidence: liveCorsGate
+        ? "No authorised live credentials (readiness ledger)"
+        : "Readiness ledger unavailable",
     },
     {
       capability: "Production Network RTK engine",
       status: "IN DEVELOPMENT",
       state: "DEGRADED",
-      evidence: "services/nrtk-engine is a Phase 1 health shell; research code in Python packages",
+      evidence: "Python network_engine research/lab layer (WS5); C++ services/nrtk-engine is a STUB",
     },
     {
       capability: "Operational VRS",
       status: gates.phase7_operational_vrs_mode ?? "UNAVAILABLE",
-      state: "BLOCKED",
+      state: gates.phase7_operational_vrs_mode ? "BLOCKED" : "UNKNOWN",
       evidence: "Geometry-only; experimental Fixed-VRS is research-only",
     },
-    { capability: "FKP", status: "COMING SOON", state: "UNKNOWN", evidence: "Not implemented" },
-    { capability: "MAC", status: "COMING SOON", state: "UNKNOWN", evidence: "Not implemented" },
+    { capability: "FKP", status: "NOT IMPLEMENTED", state: "UNKNOWN", evidence: "Not implemented" },
+    { capability: "MAC", status: "NOT IMPLEMENTED", state: "UNKNOWN", evidence: "No backend component" },
     {
       capability: "Physical rover validation",
       status: gates.phase16_field_receiver_validation ?? "UNAVAILABLE",
-      state: "BLOCKED",
+      state: gates.phase16_field_receiver_validation
+        ? classifySubsystemStatus(gates.phase16_field_receiver_validation)
+        : "UNKNOWN",
       evidence: "No completed field validation (hardware blocked)",
     },
     {
       capability: "Public correction service",
-      status: "RESTRICTED",
-      state: "BLOCKED",
+      status: readiness ? "RESTRICTED" : "UNAVAILABLE",
+      state: readiness ? "BLOCKED" : "UNKNOWN",
       evidence: "Deployment not approved; operational approval FORBIDDEN",
     },
   ];

@@ -13,6 +13,7 @@ import {
   API_REQUEST_TIMEOUT_MS,
   API_RETRY_ATTEMPTS,
   API_RETRY_DELAY_MS,
+  CONTROL_API_PREFIX,
   getApiBaseUrl,
 } from "./config";
 import type {
@@ -25,12 +26,16 @@ import type {
   EndpointErrorKind,
   EndpointResult,
   HealthSummaryResponse,
+  InfrastructureStatusResponse,
   LivenessResponse,
+  NetworkStatusResponse,
   ProcessingStatusResponse,
   ReplayStatusResponse,
   RtcmStatsResponse,
+  RuntimeStatusResponse,
   ScientificReadinessResponse,
   StationRecord,
+  StationsHealthResponse,
   StationsResponse,
   TelemetrySnapshot,
 } from "./types";
@@ -101,11 +106,17 @@ export function createInitialSnapshot(baseUrl = getApiBaseUrl()): TelemetrySnaps
     readiness: createEmptyResult<ScientificReadinessResponse>(API_ENDPOINTS.scientificReadiness),
     replay: createEmptyResult<ReplayStatusResponse>(API_ENDPOINTS.replayStatus),
     processing: createEmptyResult<ProcessingStatusResponse>(API_ENDPOINTS.processingStatus),
+    infrastructure: createEmptyResult<InfrastructureStatusResponse>(
+      API_ENDPOINTS.infrastructureStatus,
+    ),
+    runtime: createEmptyResult<RuntimeStatusResponse>(API_ENDPOINTS.runtimeStatus),
+    network: createEmptyResult<NetworkStatusResponse>(API_ENDPOINTS.networkStatus),
+    stationsHealth: createEmptyResult<StationsHealthResponse>(API_ENDPOINTS.stationsHealth),
     lastAttemptUtc: null,
     lastSuccessfulApiUpdateUtc: null,
     lastDataReceivedUtc: null,
     endpointSuccessCount: 0,
-    endpointTotalCount: 12,
+    endpointTotalCount: 17,
     medianApiLatencyMs: null,
   };
 }
@@ -319,7 +330,7 @@ function deriveLastDataReceivedUtc(
 }
 
 /**
- * Fetch all 11 global dashboard telemetry endpoints in parallel.
+ * Fetch all 17 global dashboard telemetry endpoints in parallel.
  * Preserves prior lastSuccessfulApiUpdateUtc when the current cycle fails so
  * staleness remains visible rather than reset.
  */
@@ -346,6 +357,10 @@ export async function fetchDashboardSnapshot(
     readiness,
     replay,
     processing,
+    infrastructure,
+    runtime,
+    network,
+    stationsHealth,
   ] = await Promise.all([
     fetchEndpoint<LivenessResponse>(API_ENDPOINTS.liveness, { ...options, baseUrl }),
     fetchEndpoint<HealthSummaryResponse>(API_ENDPOINTS.healthSummary, { ...options, baseUrl }),
@@ -375,6 +390,22 @@ export async function fetchDashboardSnapshot(
       ...options,
       baseUrl,
     }),
+    fetchEndpoint<InfrastructureStatusResponse>(API_ENDPOINTS.infrastructureStatus, {
+      ...options,
+      baseUrl,
+    }),
+    fetchEndpoint<RuntimeStatusResponse>(API_ENDPOINTS.runtimeStatus, {
+      ...options,
+      baseUrl,
+    }),
+    fetchEndpoint<NetworkStatusResponse>(API_ENDPOINTS.networkStatus, {
+      ...options,
+      baseUrl,
+    }),
+    fetchEndpoint<StationsHealthResponse>(API_ENDPOINTS.stationsHealth, {
+      ...options,
+      baseUrl,
+    }),
   ]);
 
   const allResults: Array<EndpointResult<unknown>> = [
@@ -391,6 +422,10 @@ export async function fetchDashboardSnapshot(
     readiness,
     replay,
     processing,
+    infrastructure,
+    runtime,
+    network,
+    stationsHealth,
   ];
 
   const attemptUtc = nowIso();
@@ -417,6 +452,10 @@ export async function fetchDashboardSnapshot(
     readiness,
     replay,
     processing,
+    infrastructure,
+    runtime,
+    network,
+    stationsHealth,
     lastAttemptUtc: attemptUtc,
     lastSuccessfulApiUpdateUtc,
     lastDataReceivedUtc: deriveLastDataReceivedUtc(
@@ -429,6 +468,69 @@ export async function fetchDashboardSnapshot(
     endpointTotalCount: allResults.length,
     medianApiLatencyMs: computeMedian(latencies),
   };
+}
+
+export interface ControlActionResult {
+  ok: boolean;
+  statusCode: number | null;
+  detail: string | null;
+  payload: unknown;
+}
+
+/**
+ * POST a gated control action through the server-side control proxy
+ * (``/control-api<path>``). The browser sends no credential: the Next.js
+ * server route attaches the API control token from its environment.
+ * Control actions are never retried (non-idempotent).
+ */
+export async function postControlAction(
+  path: string,
+  body: unknown,
+  options: FetchOptions = {},
+): Promise<ControlActionResult> {
+  // The control proxy is served by the web origin itself (Next.js route),
+  // never by the API origin — always use an absolute path on this origin.
+  const url = `${CONTROL_API_PREFIX}${path}`;
+  const controller = new AbortController();
+  const timeoutMs = options.timeoutMs ?? 15000;
+  const onOuterAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      return { ok: false, statusCode: null, detail: "Request cancelled", payload: null };
+    }
+    options.signal.addEventListener("abort", onOuterAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await (options.fetchImpl ?? globalThis.fetch)(url, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify(body ?? {}),
+      signal: controller.signal,
+    });
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    const detail =
+      payload && typeof payload === "object" && "detail" in payload
+        ? String((payload as { detail: unknown }).detail)
+        : null;
+    return { ok: response.ok, statusCode: response.status, detail, payload };
+  } catch (err) {
+    return {
+      ok: false,
+      statusCode: null,
+      detail: err instanceof Error ? err.message : "Control request failed",
+      payload: null,
+    };
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", onOuterAbort);
+  }
 }
 
 /**

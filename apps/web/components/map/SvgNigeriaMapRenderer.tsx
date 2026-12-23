@@ -195,10 +195,12 @@ export function SvgNigeriaMapRenderer({
               anchor: "start" as const,
             };
 
-            const markerClass = isLive
-              ? "mc-map-marker--live"
-              : hasPartialUnverified
-                ? "mc-map-marker--partial"
+            // Partial/unverified outranks live: a connected station with
+            // unverified epochs must not render as cleanly live.
+            const markerClass = hasPartialUnverified
+              ? "mc-map-marker--partial"
+              : isLive
+                ? "mc-map-marker--live"
                 : "mc-map-marker--archive";
 
             const labelBoxX = offset.anchor === "start" ? offset.dx - 3 : offset.dx - 39;

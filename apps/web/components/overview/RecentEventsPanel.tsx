@@ -22,20 +22,8 @@ export interface RecentEventsPanelProps {
   errorMessage?: string | null;
 }
 
-function classifyFaultSeverity(ev: DiagnosticFaultEvent): "UNAVAILABLE" | "DEGRADED" {
-  const token = `${ev.event_type} ${ev.reason_code}`.toUpperCase();
-  if (
-    token.includes("CRC") ||
-    token.includes("AUTH") ||
-    token.includes("REJECT") ||
-    token.includes("ERROR") ||
-    token.includes("401") ||
-    token.includes("405")
-  ) {
-    return "UNAVAILABLE";
-  }
-  return "DEGRADED";
-}
+// Severity is not asserted by the backend payload; every row is a fault
+// event from the diagnostics errors endpoint, rendered uniformly as FAULT.
 
 export function RecentEventsPanel({
   errors,
@@ -61,10 +49,7 @@ export function RecentEventsPanel({
       {
         key: "severity",
         header: "Lvl",
-        render: (e) => {
-          const sev = classifyFaultSeverity(e);
-          return <StatusBadge state={sev} label={sev === "UNAVAILABLE" ? "FAULT" : "WARN"} />;
-        },
+        render: () => <StatusBadge state="DEGRADED" label="FAULT" />,
       },
       {
         key: "event",
@@ -100,8 +85,9 @@ export function RecentEventsPanel({
       actions={
         <>
           <StatusBadge
-            state={errors === null ? "UNKNOWN" : errors.count > 0 ? "DEGRADED" : "HEALTHY"}
-            label={errors ? `${errors.count} FAULTS` : "UNKNOWN"}
+            state={errors === null || errors.count === 0 ? "UNKNOWN" : "DEGRADED"}
+            label={errors ? (errors.count > 0 ? `${errors.count} FAULTS` : "0 IN BUFFER") : "UNKNOWN"}
+            title="Scope: bounded caster fault ring buffer only — an empty buffer does not assert system health"
           />
           <Link href="/dashboard/diagnostics" className="mc-btn mc-btn--compact">
             Diagnostics

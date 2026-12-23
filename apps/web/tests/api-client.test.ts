@@ -3,7 +3,9 @@ import {
   fetchDashboardSnapshot,
   fetchEndpoint,
   fetchStationDetail,
+  postControlAction,
 } from "../lib/api/client";
+import { getApiBaseUrl } from "../lib/api/config";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -109,7 +111,7 @@ describe("Centralised read-only API client", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("aggregates all 12 dashboard endpoints and preserves separate API sync vs stream data timestamps", async () => {
+  it("aggregates all 17 dashboard endpoints and preserves separate API sync vs stream data timestamps", async () => {
     const streamUtc = "2026-11-29T18:55:12.000Z";
     const routes: Record<string, unknown> = {
       "/health": { status: "ok", service: "nlgcp-api" },
@@ -231,6 +233,40 @@ describe("Centralised read-only API client", () => {
         warnings: [],
         errors: [],
       },
+      "/api/v1/infrastructure/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        probes: [],
+        connected: [],
+        configured_count: 0,
+        note: "probe",
+        operational_approved: false,
+      },
+      "/api/v1/runtime/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        state: "NOT_ATTACHED",
+        reason: "test",
+        caster: "NOT_ATTACHED",
+        replay: "NOT_ATTACHED",
+        processing: "NOT_ATTACHED",
+        control_enabled: false,
+        operational_approved: false,
+        operational_classification: "FORBIDDEN",
+      },
+      "/api/v1/network/status": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        attached: false,
+        status: "NOT_ATTACHED",
+        reason: "test",
+        classification: "RESEARCH_VALIDATION_ONLY",
+        operational_approved: false,
+      },
+      "/api/v1/stations/health": {
+        timestamp_utc: "2026-11-29T19:00:00Z",
+        count: 0,
+        live_cors_ingestion_status: "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
+        stations: [],
+        operational_approved: false,
+      },
     };
 
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
@@ -248,8 +284,8 @@ describe("Centralised read-only API client", () => {
       retries: 0,
     });
 
-    expect(snap.endpointSuccessCount).toBe(13);
-    expect(snap.endpointTotalCount).toBe(13);
+    expect(snap.endpointSuccessCount).toBe(17);
+    expect(snap.endpointTotalCount).toBe(17);
     expect(snap.lastSuccessfulApiUpdateUtc).not.toBeNull();
     expect(snap.lastDataReceivedUtc).toBe(streamUtc);
     expect(snap.medianApiLatencyMs).not.toBeNull();
@@ -292,5 +328,51 @@ describe("Centralised read-only API client", () => {
     expect(snap.lastSuccessfulApiUpdateUtc).toBe(prevSuccess);
     expect(snap.health.data).toBeNull();
     expect(snap.health.errorKind).toBe("network_error");
+  });
+
+  it("same-origin staging base '.' resolves to empty (absolute paths)", () => {
+    const previous = process.env.NEXT_PUBLIC_NLGCP_API_URL;
+    process.env.NEXT_PUBLIC_NLGCP_API_URL = ".";
+    try {
+      expect(getApiBaseUrl()).toBe("");
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_NLGCP_API_URL;
+      else process.env.NEXT_PUBLIC_NLGCP_API_URL = previous;
+    }
+  });
+
+  it("control actions POST via the same-origin server proxy with no browser credential", async () => {
+    let seenUrl = "";
+    let seenInit: RequestInit | undefined;
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      seenUrl = String(input);
+      seenInit = init as RequestInit;
+      return jsonResponse({ accepted: true }, 200);
+    });
+    const res = await postControlAction(
+      "/api/v1/replay/start",
+      { dataset_id: "2024-01-26_igs20_exp_vrs", speed: 100 },
+      { fetchImpl: fetchMock },
+    );
+    expect(res.ok).toBe(true);
+    expect(seenUrl).toBe("/control-api/api/v1/replay/start");
+    expect(seenInit?.method).toBe("POST");
+    const headers = seenInit?.headers as Record<string, string>;
+    expect(headers.Authorization).toBeUndefined();
+    expect(JSON.parse(String(seenInit?.body))).toEqual({
+      dataset_id: "2024-01-26_igs20_exp_vrs",
+      speed: 100,
+    });
+  });
+
+  it("control action surfaces API rejection detail without retrying", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ detail: "CONTROL_DISABLED" }, 403));
+    const res = await postControlAction("/api/v1/replay/pause", {}, { fetchImpl: fetchMock });
+    expect(res.ok).toBe(false);
+    expect(res.statusCode).toBe(403);
+    expect(res.detail).toBe("CONTROL_DISABLED");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

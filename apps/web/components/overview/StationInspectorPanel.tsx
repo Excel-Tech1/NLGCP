@@ -19,13 +19,12 @@ export function StationInspectorPanel({
   selectedStationId,
 }: StationInspectorPanelProps) {
   const selectedStation = useMemo(() => {
-    if (selectedStationId) {
-      const exact = stations.find((s) => s.station_id === selectedStationId);
-      if (exact) {
-        return exact;
-      }
+    // No implicit default selection: an unselected station must not be
+    // presented as operator-selected telemetry.
+    if (!selectedStationId) {
+      return null;
     }
-    return stations.find((s) => s.station_id === "OSGF") ?? stations[0] ?? null;
+    return stations.find((s) => s.station_id === selectedStationId) ?? null;
   }, [selectedStationId, stations]);
 
   const verified = useMemo(
@@ -43,8 +42,8 @@ export function StationInspectorPanel({
           <>
             <span className="mc-inspector-id-tag mc-mono">{selectedStation.station_id}</span>
             <StatusBadge
-              state={selectedStation.live_stream_connected ? "HEALTHY" : "UNAVAILABLE"}
-              label={selectedStation.live_stream_connected ? "LIVE ON" : "LIVE OFF"}
+              state={selectedStation.live_stream_connected ? "DEGRADED" : "UNAVAILABLE"}
+              label={selectedStation.live_stream_connected ? "LIVE ON · AGE UNVERIFIED" : "LIVE OFF"}
             />
           </>
         ) : (
@@ -91,7 +90,9 @@ export function StationInspectorPanel({
             <div className="mc-readout-row">
               <span className="mc-readout-key">LAST LIVE OBS</span>
               <span className="mc-readout-val mc-mono mc-text-muted">
-                NOT AVAILABLE (Stage B blocked)
+                {selectedStation.live_stream_connected
+                  ? "CONNECTED — epoch age/freshness NOT AVAILABLE"
+                  : "NOT AVAILABLE (no live stream)"}
               </span>
             </div>
           </div>
@@ -108,7 +109,9 @@ export function StationInspectorPanel({
         </div>
       ) : (
         <div className="mc-inspector-empty mc-mono" aria-label="Selected station telemetry">
-          Awaiting verified station catalogue from /api/v1/stations.
+          {stations.length > 0
+            ? "No station selected — click a map marker or roster row to inspect."
+            : "Awaiting verified station catalogue from /api/v1/stations."}
         </div>
       )}
     </Panel>

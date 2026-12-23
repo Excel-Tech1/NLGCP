@@ -151,11 +151,17 @@ export function classifyOverallPlatformStatus(
   const casterAttached = snapshot.casterStatus.data?.attached === true;
   const liveCorsBlocked =
     classifySubsystemStatus(stations?.live_cors_ingestion_status) === "BLOCKED";
-  const infraUnknownOrUnavailable = [
-    classifySubsystemStatus(health?.database_status),
-    classifySubsystemStatus(health?.nats_status),
-    classifySubsystemStatus(health?.ingestor_status),
-  ].some((s) => s === "UNKNOWN" || s === "UNAVAILABLE" || s === "DEGRADED");
+  // Live infrastructure probes when available; the health-summary
+  // database/nats/ingestor fields are never probed by that endpoint and
+  // must not be treated as evidence either way.
+  const probes = snapshot.infrastructure?.data?.probes;
+  const infraUnknownOrUnavailable = probes
+    ? probes.some((p) => p.status !== "CONNECTED")
+    : [
+        classifySubsystemStatus(health?.database_status),
+        classifySubsystemStatus(health?.nats_status),
+        classifySubsystemStatus(health?.ingestor_status),
+      ].some((s) => s === "UNKNOWN" || s === "UNAVAILABLE" || s === "DEGRADED");
 
   if (liveCorsBlocked) {
     return {

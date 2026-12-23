@@ -369,6 +369,25 @@ export interface ProcessingRunSummary {
   errors: string[];
 }
 
+export interface PersistedRunSummary {
+  run_id: string | null;
+  status: string | null;
+  dataset_id: string | null;
+  completed_at_utc: string | null;
+  duration_s: number | null;
+  config_sha256: string | null;
+  rtklib_epochs_solved: number | null;
+  rtklib_fix_epochs: number | null;
+  available_files: string[];
+}
+
+export interface ProcessingRunsResponse {
+  timestamp_utc: string;
+  runs: PersistedRunSummary[];
+  operational_approved: boolean;
+  operational_classification: string;
+}
+
 export interface ProcessingStatusResponse {
   timestamp_utc: string;
   attached: boolean;
@@ -433,6 +452,10 @@ export interface TelemetrySnapshot {
   readiness: EndpointResult<ScientificReadinessResponse>;
   replay: EndpointResult<ReplayStatusResponse>;
   processing: EndpointResult<ProcessingStatusResponse>;
+  infrastructure: EndpointResult<InfrastructureStatusResponse>;
+  runtime: EndpointResult<RuntimeStatusResponse>;
+  network: EndpointResult<NetworkStatusResponse>;
+  stationsHealth: EndpointResult<StationsHealthResponse>;
   lastAttemptUtc: string | null;
   lastSuccessfulApiUpdateUtc: string | null;
   lastDataReceivedUtc: string | null;
@@ -572,6 +595,21 @@ export interface RuntimeStatusResponse {
   control_enabled: boolean;
   operational_approved: boolean;
   operational_classification: string;
+}
+
+export interface NetworkStatusResponse {
+  timestamp_utc: string;
+  attached: boolean;
+  status: string;
+  reason?: string;
+  mode?: string;
+  allow_experimental?: boolean;
+  spatial_method?: string;
+  catalogue_stations?: number;
+  observed_stations?: number;
+  classification: string;
+  operational_approved: boolean;
+  operational_classification?: string;
 }
 
 export interface Phase14eStatusResponse {

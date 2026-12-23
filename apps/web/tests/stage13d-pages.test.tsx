@@ -425,6 +425,62 @@ function makeStage13DSnapshot(): TelemetrySnapshot {
       },
       2.4,
     ),
+    infrastructure: ok("/api/v1/infrastructure/status", {
+      timestamp_utc: now,
+      probes: [
+        { name: "postgresql", status: "CONNECTED", detail: "TCP reachable", latency_ms: 1.0, operational_approved: false },
+        { name: "nats", status: "CONNECTED", detail: "INFO handshake", latency_ms: 1.0, operational_approved: false },
+        { name: "redis", status: "CONNECTED", detail: "PING replied +PONG", latency_ms: 1.0, operational_approved: false },
+        { name: "gnss-ingestor", status: "CONNECTED", detail: "GET /health responded", latency_ms: 1.0, operational_approved: false },
+      ],
+      connected: ["postgresql", "nats", "redis", "gnss-ingestor"],
+      configured_count: 4,
+      note: "Probes are read-only reachability checks.",
+      operational_approved: false,
+    }),
+    runtime: ok("/api/v1/runtime/status", {
+      timestamp_utc: now,
+      state: "AVAILABLE",
+      reason: "loopback",
+      caster: "ATTACHED",
+      replay: "ATTACHED",
+      processing: "ATTACHED",
+      control_enabled: false,
+      operational_approved: false,
+      operational_classification: "FORBIDDEN",
+    }),
+    network: ok("/api/v1/network/status", {
+      timestamp_utc: now,
+      attached: true,
+      status: "ATTACHED",
+      mode: "GEOMETRY_ONLY",
+      spatial_method: "ZERO",
+      catalogue_stations: 13,
+      observed_stations: 0,
+      classification: "RESEARCH_VALIDATION_ONLY",
+      operational_approved: false,
+    }),
+    stationsHealth: ok("/api/v1/stations/health", {
+      timestamp_utc: now,
+      count: 1,
+      live_cors_ingestion_status: "BLOCKED_NO_AUTHORIZED_LIVE_CREDENTIALS",
+      stations: [
+        {
+          station_id: "OSGF",
+          classification: "HISTORICAL_ARCHIVE_OFFLINE",
+          health: "UNAVAILABLE_NO_LIVE_FEED",
+          live_stream_connected: false,
+          last_seen_utc: null,
+          data_freshness: "UNAVAILABLE",
+          constellation_availability: "UNKNOWN_FROM_CATALOGUE",
+          epoch_count: 1,
+          reference_frames: ["IGS08"],
+          truth_ready_any: true,
+          scientific_validity: null,
+        },
+      ],
+      operational_approved: false,
+    }),
     lastAttemptUtc: now,
     lastSuccessfulApiUpdateUtc: now,
     lastDataReceivedUtc: "2026-11-29T19:59:45.000Z",
@@ -611,16 +667,17 @@ describe("Stage 13D Dedicated GNSS Operations Centre Monitoring Pages", () => {
     expect(screen.getByText(/Zero-Credential & Read-Only Boundary/i)).toBeInTheDocument();
   });
 
-  it("Diagnostics displays 9 subsystems (Redis UNKNOWN, Station Monitor UNAVAILABLE), 11 probes, and filterable fault log", async () => {
+  it("Diagnostics displays 9 subsystems (Redis probe CONNECTED, Station Monitor UNAVAILABLE), 11 probes, and filterable fault log", async () => {
     const user = userEvent.setup();
     renderWithTelemetry(<DiagnosticsView />);
 
-    // 9-subsystem matrix preserves Redis=UNKNOWN and Station Monitoring=UNAVAILABLE
+    // MC-03: Redis sourced from the live /infrastructure/status probe;
+    // Station Monitoring still UNAVAILABLE (no live feed).
     const matrixPanel = screen.getByRole("region", { name: /System Health Matrix/i });
     expect(within(matrixPanel).getByText("Redis Cache")).toBeInTheDocument();
-    expect(within(matrixPanel).getByText("NOT MONITORED")).toBeInTheDocument();
+    expect(within(matrixPanel).getAllByText("CONNECTED").length).toBeGreaterThan(0);
     expect(within(matrixPanel).getByText("Station Monitoring")).toBeInTheDocument();
-    expect(within(matrixPanel).getByText("NO LIVE DAEMON")).toBeInTheDocument();
+    expect(within(matrixPanel).getByText("NO LIVE FEED")).toBeInTheDocument();
 
     // 11-endpoint probe latency table
     const probePanel = screen.getByRole("region", {

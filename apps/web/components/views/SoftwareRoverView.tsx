@@ -24,7 +24,7 @@ export function SoftwareRoverView() {
       {!rover.loading && !rover.result?.ok ? (
         <AlertNotice tone="critical" title="ROVER EVIDENCE UNAVAILABLE" message={rover.result?.errorMessage ?? "Request failed"} action={<button type="button" className="mc-btn mc-btn--compact" onClick={rover.refresh}>Retry</button>} />
       ) : null}
-      <Panel title="Software-Rover Evidence (Phase 14D/14E)" subtitle={sw?.engine ?? "Loading…"} indexTag="V-01">
+      <Panel title="Software-Rover Evidence (Phase 14D/14E)" subtitle={sw ? `${sw.engine} — archived data only` : "Loading…"} indexTag="V-01">
         <KeyValueGrid items={[
           { key: "status", label: "Software rover status", value: sw?.status ?? "UNAVAILABLE" },
           { key: "run", label: "Evidence run", value: sw?.evidence_run ?? "UNAVAILABLE", mono: true },

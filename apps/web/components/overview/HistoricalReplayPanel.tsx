@@ -12,10 +12,14 @@ export interface HistoricalReplayPanelProps {
   errorMessage: string | null;
 }
 
-function classifyReplayState(raw: string | undefined): SystemState {
+export function classifyReplayState(raw: string | undefined): SystemState {
   const token = (raw ?? "").trim().toUpperCase();
-  if (token === "RUNNING" || token === "COMPLETED") {
+  if (token === "RUNNING") {
     return "HEALTHY";
+  }
+  if (token === "COMPLETED") {
+    // Historical terminal state: not current health evidence.
+    return "UNKNOWN";
   }
   if (token === "PAUSED" || token === "LOADING" || token === "STOPPING") {
     return "DEGRADED";

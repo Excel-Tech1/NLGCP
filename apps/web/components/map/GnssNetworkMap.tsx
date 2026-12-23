@@ -40,14 +40,17 @@ export function GnssNetworkMap({
   }, [stations]);
 
   const effectiveSelectedId = useMemo(() => {
+    // No implicit default selection (see StationInspectorPanel).
     if (selectedStationId && features.some((f) => f.station.station_id === selectedStationId)) {
       return selectedStationId;
     }
-    const osgf = features.find((f) => f.station.station_id === "OSGF");
-    return osgf?.station.station_id ?? features[0]?.station.station_id ?? null;
+    return null;
   }, [features, selectedStationId]);
 
   const liveConnectedCount = features.filter((f) => f.station.live_stream_connected).length;
+  const livePartialCount = features.filter(
+    (f) => f.station.live_stream_connected && f.verified.hasUnverifiedEpochs,
+  ).length;
 
   return (
     <Panel
@@ -60,8 +63,20 @@ export function GnssNetworkMap({
         <>
           <span className="mc-header-meta mc-mono">{features.length} PLOTTED</span>
           <StatusBadge
-            state={liveConnectedCount > 0 ? "HEALTHY" : classifySubsystemStatus(liveCorsStatus)}
-            label={liveConnectedCount > 0 ? `${liveConnectedCount} LIVE` : "0 LIVE · STAGE B BLOCKED"}
+            state={
+              liveConnectedCount > 0
+                ? livePartialCount > 0
+                  ? "DEGRADED"
+                  : "HEALTHY"
+                : classifySubsystemStatus(liveCorsStatus)
+            }
+            label={
+              liveConnectedCount > 0
+                ? livePartialCount > 0
+                  ? `${liveConnectedCount} LIVE · ${livePartialCount} PARTIAL`
+                  : `${liveConnectedCount} LIVE`
+                : "0 LIVE · STAGE B BLOCKED"
+            }
           />
         </>
       }
