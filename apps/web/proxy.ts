@@ -1,8 +1,9 @@
 /**
  * Supervisor gate (Next 16 proxy convention, formerly middleware).
  *
- * Protects the Mission Control dashboard (/dashboard/*) and the
- * server-side control proxy (/control-api/*). When a supervisor password
+ * Protects the Mission Control dashboard at the root route (``/`` renders
+ * the same dashboard as ``/dashboard`` — AUD-01) and ``/dashboard/*``, plus
+ * the server-side control proxy (/control-api/*). When a supervisor password
  * hash + session secret are configured (server env only), requests need
  * a valid httpOnly session cookie (see lib/supervisor/session.ts);
  * unauthenticated dashboard hits redirect to /supervisor-login and
@@ -46,5 +47,5 @@ export function proxy(request: NextRequest) {
 export default proxy;
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/control-api/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/control-api/:path*"],
 };

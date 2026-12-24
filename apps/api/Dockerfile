@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
@@ -32,7 +32,7 @@ RUN pip install --no-cache-dir "hatchling==1.28.0" \
 # binaries are copied into the runtime stage; their SHA-256s are recorded in
 # /app/rtklib-binaries.sha256 and in every processing manifest. Container
 # binaries are NOT expected to match the host-recorded Phase 1 hashes.
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS rtklib-builder
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS rtklib-builder
 
 ARG RTKLIB_COMMIT=71db0ffa0d9735697c6adfd06fdf766d0e5ce807
 
@@ -54,7 +54,7 @@ RUN apt-get update \
 # (use/modification/redistribution with citation; see RNXCMP LICENSE.txt in
 # the tarball) — cite Hatanaka (2008). Separate stage so the RTKLIB layer
 # cache above is unaffected.
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS crx-builder
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS crx-builder
 
 ARG RNXCMP_TARBALL_SHA256=9a452d2908a27c5b3152cc424e048847221c065e97f6b1f1a585c7b0c34fbace
 
@@ -65,7 +65,7 @@ RUN apt-get update \
     && mkdir -p /src && tar -xzf /tmp/RNXCMP_4.2.0_src.tar.gz -C /src \
     && gcc -O2 -o /src/CRX2RNX /src/RNXCMP_4.2.0_src/source/crx2rnx.c -lm
 
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

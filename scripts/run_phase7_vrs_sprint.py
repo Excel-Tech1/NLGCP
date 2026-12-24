@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import os
+import secrets
 import sys
 import threading
 import time
@@ -83,6 +84,10 @@ from nlgcp_vrs.rtcm_bridge import (  # noqa: E402
     ExperimentalVrsRtcmBundle,
     encode_experimental_vrs_to_rtcm,
 )
+
+# Per-run ephemeral lab caster credentials (never hard-coded, never printed).
+_LAB_CASTER_PASSWORD = os.environ.get("NLGCP_LAB_CASTER_PASSWORD") or secrets.token_urlsafe(18)
+_LAB_CASTER_PASSWORD_2 = os.environ.get("NLGCP_LAB_CASTER_PASSWORD_2") or secrets.token_urlsafe(18)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -291,7 +296,7 @@ def _run_ntrip_loopback_experiment(
         host=LOOPBACK_HOST,
         port=0,
         mountpoint=DEFAULT_MOUNTPOINT,
-        client_credentials={"vrs-research-client": "ephemeral-lab-pass-2026"},
+        client_credentials={"vrs-research-client": _LAB_CASTER_PASSWORD},
         source_credentials={"vrs-research-src": "ephemeral-src-pass-2026"},
     )
     with LocalNtripCaster(cfg, registry=registry) as caster:
@@ -307,7 +312,7 @@ def _run_ntrip_loopback_experiment(
                 port=port,
                 mountpoint=EXPERIMENTAL_VRS_MOUNTPOINT,
                 username="vrs-research-client",
-                password="ephemeral-lab-pass-2026",
+                password=_LAB_CASTER_PASSWORD,
                 ntrip_version="2.0",
                 read_timeout_s=2.0,
                 reconnect_policy=ReconnectPolicy(
@@ -538,7 +543,7 @@ def _run_failure_mode_suite(
         host=LOOPBACK_HOST,
         port=0,
         mountpoint=DEFAULT_MOUNTPOINT,
-        client_credentials={"c": "pass-123456"},
+        client_credentials={"c": _LAB_CASTER_PASSWORD_2},
         source_credentials={"s": "src-123456"},
     )
     corrupt_raw = bytearray(bundle_2011.frames[0].raw_bytes)
@@ -611,7 +616,7 @@ def _run_failure_mode_suite(
                 port=caster_int.port,
                 mountpoint=EXPERIMENTAL_VRS_MOUNTPOINT,
                 username="c",
-                password="pass-123456",
+                password=_LAB_CASTER_PASSWORD_2,
                 ntrip_version="2.0",
                 read_timeout_s=1.0,
                 reconnect_policy=ReconnectPolicy(

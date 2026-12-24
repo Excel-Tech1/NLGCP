@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L40 shared parts</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>body{margin:0}main{max-width:1080px;margin:0 auto;padding:32px 24px;display:grid;gap:20px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:0 20px 20px}dl{margin:0;padding:0 20px 12px}</style></head>
+<body class="l40">
+<div class="l40-safety" role="note" aria-label="Safety status"><div><strong>OPERATIONAL APPROVAL: FORBIDDEN</strong><span> — Observability &amp; Research Control Plane Only</span></div><code><b style="font-weight:400">ATMOS BEST = ZERO</b><b style="font-weight:400">VRS VRS_GEOMETRY_ONLY</b><b style="font-weight:400">RTCM MAX SYNTHETICALLY_VALIDATED</b><b style="font-weight:400">VALIDITY NOT_ASSESSED</b></code></div>
+<main>
+<section class="l40-card"><div class="l40-card-head"><div><h2>Status pills</h2><p class="l40-sub">Five states, plus neutral and failure.</p></div></div><div class="row">
+<span class="l40-pill" data-state="HEALTHY"><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="var(--l40-healthy-mark)"/></svg>HEALTHY</span>
+<span class="l40-pill" data-state="DEGRADED"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M4 .5 8 7.5H0Z" fill="var(--l40-degraded-mark)"/></svg>DEGRADED</span>
+<span class="l40-pill" data-state="BLOCKED"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 3h8v2H0z" fill="var(--l40-blocked-mark)"/></svg>BLOCKED</span>
+<span class="l40-pill" data-state="UNAVAILABLE"><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="var(--l40-unavailable-mark)" stroke-width="1.5"/></svg>UNAVAILABLE</span>
+<span class="l40-pill" data-state="UNKNOWN"><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="var(--l40-unknown-mark)" stroke-width="1.5" stroke-dasharray="2 1.6"/></svg>UNKNOWN</span>
+<span class="l40-pill" data-state="neutral"><svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="var(--l40-unknown-mark)" stroke-width="1.5"/></svg>COMPLETED</span>
+<span class="l40-pill" data-state="failure"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M.5.5h7v7h-7z" fill="var(--l40-failure-mark)"/></svg>FAILED</span></div></section>
+<section class="l40-card"><div class="l40-card-head"><div><h2>Buttons, tabs, tags</h2><p class="l40-sub">Narrow the window to 760px to see the phone buttons.</p></div></div><div class="row">
+<button class="l40-btn" data-kind="primary" data-touch>Start replay</button><button class="l40-btn" data-touch>Pause</button><button class="l40-btn" data-kind="danger" data-touch>Stop</button><button class="l40-btn" disabled>Starting</button></div><div class="row">
+<nav class="l40-tabs" aria-label="Example views"><a href="#" aria-current="page">Services</a><a href="#">Stations</a><a href="#">Network map</a></nav><span class="l40-tag">RECORDED_REPLAY</span><span class="l40-notlive">ARCHIVED DATA — NOT LIVE</span></div></section>
+<section class="l40-card"><div class="l40-card-head"><div><h2>Table</h2><p class="l40-sub">Example row only.</p></div></div><div class="l40-table-wrap"><table class="l40-table"><thead><tr><th scope="col">Service</th><th scope="col">Last answer</th><th scope="col">Checked</th></tr></thead><tbody><tr aria-selected="true"><td><b style="font-weight:600">Redis</b></td><td>No answer within 5 seconds</td><td class="l40-num">Unknown</td></tr><tr><td><b style="font-weight:600">NATS</b></td><td>Answered</td><td class="l40-num">4s ago</td></tr></tbody></table></div></section>
+<section class="l40-card"><div class="l40-card-head"><div><h2>Label and value, input</h2></div></div><dl><div class="l40-kv"><dt>Live stream</dt><dd>None</dd></div><div class="l40-kv"><dt>Last seen</dt><dd>N/A</dd></div></dl><div class="row"><label for="a" style="font-size:15px;font-weight:600">Password</label><input id="a" type="password" class="l40-input" aria-invalid="true"></div></section>
+</main></body></html>

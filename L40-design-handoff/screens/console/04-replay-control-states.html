@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay controls, all nine states</title>
+<!-- Design reference only. Do not copy this markup or its inline styles into the app. All data is illustrative. -->
+<style>@font-face{font-family:'Geist';src:url('../../fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}@font-face{font-family:'Geist Mono';src:url('../../fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body{margin:0}
+a{color:#121212}a:hover{color:#404040}
+a:focus-visible,button:focus-visible{outline:2px solid #121212;outline-offset:2px}</style>
+</head>
+<body>
+<div
+ style="min-height: 1180px; box-sizing: border-box; background: #FAFAFA; color: #121212; font-family: Geist, system-ui, sans-serif; letter-spacing: -0.02em; display: flex; flex-direction: column">
+<div
+ style="padding: 64px; display: flex; flex-direction: column; gap: 44px"><div
+ style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 60px"><h1
+ style="margin: 0; font-size: 44px; line-height: 50px; font-weight: 600; letter-spacing: -0.03em">Replay controls, every state</h1><p
+ style="margin: 0; max-width: 460px; font-size: 17px; line-height: 26px; color: #555555">A control only changes after the system confirms it. No success pop ups, because the click alone proves nothing.</p></div><div
+ style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 40px 24px"><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Ready</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Someone signed in, nothing running</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>IDLE</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Ready to replay</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">OSGF, 30 April 2014.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #121212; color: #FFFFFF; box-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Start replay</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Waiting</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Request sent, not confirmed yet</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>IDLE</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Starting</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">Waiting for the system to confirm. Nothing changes here until it does.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button disabled
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #F3F3F3; color: #6B6B6B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2C17.52 2 22 6.48 22 12Z" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M15.71 15.1798L12.61 13.3298C12.07 13.0098 11.63 12.2398 11.63 11.6098V7.50977" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Starting</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Running</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Confirmed on the next check</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>RUNNING</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Replaying</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">OSGF, 30 April 2014.</span></div><div
+ style="display: flex; flex-direction: column; gap: 8px"><div role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Recording played"
+ style="height: 8px; border-radius: 999px; background: #E7E7E7; overflow: hidden"><div
+ style="width: 40%; height: 100%; border-radius: 999px; background: #121212"></div></div><div
+ style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums"><span>09:36 of 24:00</span><span
+ style="color: #6B6B6B">Recorded time</span></div></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M10.65 19.11V4.89C10.65 3.54 10.08 3 8.64 3H5.01C3.57 3 3 3.54 3 4.89V19.11C3 20.46 3.57 21 5.01 21H8.64C10.08 21 10.65 20.46 10.65 19.11Z" stroke="#282828" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M21 19.11V4.89C21 3.54 20.43 3 18.99 3H15.36C13.93 3 13.35 3.54 13.35 4.89V19.11C13.35 20.46 13.92 21 15.36 21H18.99C20.43 21 21 20.46 21 19.11Z" stroke="#282828" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Pause</button><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: linear-gradient(#FFFFFF, #F7F7F7); color: #C50F1F; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M9.3 21H14.7C19.2 21 21 19.2 21 14.7V9.3C21 4.8 19.2 3 14.7 3H9.3C4.8 3 3 4.8 3 9.3V14.7C3 19.2 4.8 21 9.3 21Z" stroke="#C50F1F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Stop</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Paused</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Holding its place</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>PAUSED</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Paused</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">It keeps its place until you resume or stop it.</span></div><div
+ style="display: flex; flex-direction: column; gap: 8px"><div role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Recording played"
+ style="height: 8px; border-radius: 999px; background: #E7E7E7; overflow: hidden"><div
+ style="width: 40%; height: 100%; border-radius: 999px; background: #8A8A8A"></div></div><div
+ style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums"><span>09:36 of 24:00</span><span
+ style="color: #6B6B6B">Recorded time</span></div></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #121212; color: #FFFFFF; box-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Resume</button><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: linear-gradient(#FFFFFF, #F7F7F7); color: #C50F1F; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M9.3 21H14.7C19.2 21 21 19.2 21 14.7V9.3C21 4.8 19.2 3 14.7 3H9.3C4.8 3 3 4.8 3 9.3V14.7C3 19.2 4.8 21 9.3 21Z" stroke="#C50F1F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Stop</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Signed out</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">The session ended</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>IDLE</span><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">401</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Sign in to use the controls</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">Your session ended. You can still read everything on this page.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #121212; color: #FFFFFF; box-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><path
+ d="M11.6799 14.62L14.2399 12.06L11.6799 9.5" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M4 12.0596H14.17" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M12 4C16.42 4 20 7 20 12C20 17 16.42 20 12 20" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></svg>Sign in</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Not allowed</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Signed in, but refused</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>IDLE</span><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">403</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">This account can't start replays</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">The system refused the request. Nothing was started.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button disabled
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #F3F3F3; color: #6B6B6B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z" stroke="#8A8A8A" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Start replay</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Wrong moment</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">The replay had already finished</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>COMPLETED</span><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">409</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">There was nothing to pause</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">The replay finished before your request arrived. This is now up to date.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z" stroke="#282828" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Replay again</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Switched off</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Controls disabled on this system</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>IDLE</span><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">503</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">Controls are switched off</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">Replay control is disabled on this system. Reading still works.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button disabled
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #F3F3F3; color: #6B6B6B"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M9 11V10C9 8.34 9.5 7 12 7C14.5 7 15 8.34 15 10V11" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M12 14.6004C12.3314 14.6004 12.6 14.3318 12.6 14.0004C12.6 13.669 12.3314 13.4004 12 13.4004C11.6686 13.4004 11.4 13.669 11.4 14.0004C11.4 14.3318 11.6686 14.6004 12 14.6004Z" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M14.5 17H9.5C7.5 17 7 16.5 7 14.5V13.5C7 11.5 7.5 11 9.5 11H14.5C16.5 11 17 11.5 17 13.5V14.5C17 16.5 16.5 17 14.5 17Z" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#8A8A8A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Start replay</button></div></div></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 2px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">No answer</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">The system went quiet mid replay</span></div><div
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1; min-height: 236px; padding: 20px"><div
+ style="display: flex; flex-direction: column; gap: 14px; height: 100%; box-sizing: border-box"><div
+ style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FFFFFF; color: #5E5E5E; border: 1px solid #CFCFCF; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5"/></svg>UNAVAILABLE</span><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FFF3DD; color: #7A4800; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path
+ d="M4 0.5L8 7.5H0Z" fill="#B56A00"/></svg>STALE</span></div><div
+ style="display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 16px; line-height: 22px; font-weight: 600">We don't know if it's still running</span><span
+ style="font-size: 14px; line-height: 20px; color: #555555">Last confirmed 40 seconds ago at 09:36 recorded time.</span></div><div
+ style="margin-top: auto; padding-top: 4px; display: flex; gap: 8px"><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex: 1; background: #121212; color: #FFFFFF; box-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><path
+ d="M14.55 21.67C18.84 20.54 22 16.64 22 12C22 6.48 17.56 2 12 2C5.33 2 2 7.56 2 7.56M2 7.56V3M2 7.56H4.01H6.44" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M2 12C2 17.52 6.48 22 12 22" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"/></svg>Check again</button></div></div></div></div></div></div>
+</div>
+</body>
+</html>

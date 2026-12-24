@@ -20,6 +20,7 @@ import json
 import math
 import os
 import resource
+import secrets
 import shutil
 import signal
 import socket
@@ -38,6 +39,9 @@ from typing import Any
 
 import psycopg
 import uvicorn
+
+# Per-run ephemeral lab caster credentials (never hard-coded, never printed).
+_LAB_CASTER_PASSWORD = os.environ.get("NLGCP_LAB_CASTER_PASSWORD") or secrets.token_urlsafe(18)
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 for _rel in (
@@ -1208,7 +1212,7 @@ def _run_failure_injection_and_recovery(
         host="127.0.0.1",
         port=0,
         mountpoint="NLGCP_TEST",
-        client_credentials={"u": "p_secret_1"},
+        client_credentials={"u": _LAB_CASTER_PASSWORD},
         source_credentials={"s": "p_secret_2"},
         socket_timeout_s=0.5,
     )
@@ -1224,7 +1228,7 @@ def _run_failure_injection_and_recovery(
                 port=caster_a.port,
                 mountpoint="NLGCP_TEST",
                 username="u",
-                password="p_secret_1",
+                password=_LAB_CASTER_PASSWORD,
                 read_timeout_s=0.5,
             )
         )
@@ -1242,7 +1246,7 @@ def _run_failure_injection_and_recovery(
                 port=caster_b.port,
                 mountpoint="NLGCP_TEST",
                 username="u",
-                password="p_secret_1",
+                password=_LAB_CASTER_PASSWORD,
                 read_timeout_s=0.5,
                 reconnect_policy=ReconnectPolicy(
                     base_delay_s=0.01, max_delay_s=0.05, max_attempts=3

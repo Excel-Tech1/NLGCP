@@ -5,7 +5,7 @@ import {
   fetchStationDetail,
   postControlAction,
 } from "../lib/api/client";
-import { getApiBaseUrl } from "../lib/api/config";
+import { API_ENDPOINTS, getApiBaseUrl } from "../lib/api/config";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -335,6 +335,24 @@ describe("Centralised read-only API client", () => {
     process.env.NEXT_PUBLIC_NLGCP_API_URL = ".";
     try {
       expect(getApiBaseUrl()).toBe("");
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_NLGCP_API_URL;
+      else process.env.NEXT_PUBLIC_NLGCP_API_URL = previous;
+    }
+  });
+
+  it("deploy build base '/control-api' routes browser reads through the authenticated proxy", () => {
+    const previous = process.env.NEXT_PUBLIC_NLGCP_API_URL;
+    process.env.NEXT_PUBLIC_NLGCP_API_URL = "/control-api";
+    try {
+      // AUD-02: fetchEndpoint resolves base + API path to
+      // /control-api/api/v1/... (the Next server-side proxy), and
+      // download hrefs built from getApiBaseUrl() land under the same
+      // authenticated prefix.
+      expect(getApiBaseUrl()).toBe("/control-api");
+      expect(`${getApiBaseUrl()}${API_ENDPOINTS.runFile("proc-20260101T000000Z-abcdef12", "solution.pos")}`).toBe(
+        "/control-api/api/v1/processing/runs/proc-20260101T000000Z-abcdef12/files/solution.pos",
+      );
     } finally {
       if (previous === undefined) delete process.env.NEXT_PUBLIC_NLGCP_API_URL;
       else process.env.NEXT_PUBLIC_NLGCP_API_URL = previous;

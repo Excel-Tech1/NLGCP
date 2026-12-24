@@ -22,17 +22,26 @@ server {
     location /control-api/ {
         proxy_pass http://nlgcp_web;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Proto https;
         proxy_read_timeout 30s;
         proxy_request_buffering off;
     }
-    location /api/ {
-        proxy_pass http://nlgcp_api;
+    # Supervisor login/logout routes live in the web app. This longer
+    # prefix must win over the /api/ deny below (AUD-02; mirrors nginx.conf).
+    location /api/supervisor/ {
+        proxy_pass http://nlgcp_web;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Proto https;
-        proxy_read_timeout 10s;
+        proxy_read_timeout 30s;
+    }
+    # Direct browser access to the API container is denied; browser API
+    # traffic must use /control-api/ above (AUD-02; mirrors nginx.conf).
+    location /api/ {
+        return 404;
     }
     location = /health {
         proxy_pass http://nlgcp_api;
@@ -40,7 +49,8 @@ server {
     location / {
         proxy_pass http://nlgcp_web;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Proto https;
     }
 }

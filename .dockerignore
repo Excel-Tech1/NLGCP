@@ -47,6 +47,11 @@ services/*
 !services/correction-service/
 !services/correction-service/src/
 !services/correction-service/src/**
+# AUD-23: the gnss-ingestor image builds from the repo-root context and
+# COPYs services/gnss-ingestor/ — re-include it (only source, mirroring
+# the correction-service allowlist pattern above).
+!services/gnss-ingestor/
+!services/gnss-ingestor/**
 !research/archive/
 !research/archive/validation/
 !research/archive/validation/security_findings_register.json
