@@ -16,13 +16,21 @@
 #   - Only nginx publishes, bound to ${BIND_ADDRESS:-127.0.0.1} (loopback
 #     default; reachable remotely only via SSH tunnel until TLS + ADR).
 #   - Redis requires a password; its healthcheck authenticates.
-#   - api is read-only with a memory limit; web is built same-origin (".").
+#   - api is read-only with a memory limit; web is built to call the
+#     authenticated Next.js /control-api proxy ("/control-api", AUD-02).
 #   - Base images are digest-pinned (WS2, SEC-10 partial).
+#   - Every service uses restart: unless-stopped (AUD-15): all seven are
+#     long-running processes (there are no one-shot jobs in this stack),
+#     so crash/reboot recovery is always wanted; an explicit `docker stop`
+#     still stays stopped. The API has no depends_on by design (probes
+#     fail closed honestly), and its supervised worker never auto-resumes
+#     a processing run after restart, so no duplicate jobs can spawn.
 name: nlgcp-staging
 
 services:
   postgres:
     image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-nlgcp}
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.deploy}"
@@ -38,6 +46,7 @@ services:
 
   nats:
     image: nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    restart: unless-stopped
     # SEC-06 (sprint S2): NATS requires auth in staging; password fail-closed
     # from .env.deploy. Monitoring port 8222 stays internal-only.
     command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222", "--user", "${NATS_USER:-nlgcp}", "--pass", "${NATS_PASSWORD:?NATS_PASSWORD must be set in .env.deploy}"]
@@ -51,6 +60,7 @@ services:
 
   redis:
     image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    restart: unless-stopped
     environment:
       REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env.deploy}"
     # Portal-style shell start so the password comes from the container env
@@ -65,6 +75,7 @@ services:
       retries: 12
 
   gnss-ingestor:
+    restart: unless-stopped
     build:
       context: ../..
       dockerfile: services/gnss-ingestor/Dockerfile
@@ -94,6 +105,7 @@ services:
       retries: 12
 
   api:
+    restart: unless-stopped
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
@@ -105,10 +117,17 @@ services:
       NLGCP_INGESTOR_URL: http://gnss-ingestor:8081
       # Supervisor workflow: control enabled, but the API container is
       # unpublished — the only caller is the web container's server-side
-      # control proxy (/control-api), which holds the same token from
-      # server environment. The browser never sees it.
+      # proxy (/control-api), which attaches both server credentials from
+      # its environment. The browser never sees either token.
       NLGCP_CONTROL_ENABLED: "true"
       NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
+      # AUD-02 read-token gate (router-level, all v1 methods): this
+      # container holds ONLY the PBKDF2 hash of the read token
+      # (pbkdf2-sha256$<iter>$<salt_hex>$<hash_hex>); the plaintext lives
+      # exclusively in the web container below and must never be set here.
+      # It must be generated independently of the control token — the web
+      # proxy rejects identical values fail-closed.
+      NLGCP_API_READ_TOKEN_HASH: "${NLGCP_API_READ_TOKEN_HASH:?NLGCP_API_READ_TOKEN_HASH must be set in .env.deploy (PBKDF2 hash of NLGCP_API_READ_TOKEN)}"
     # No depends_on (WS1): probes fail closed honestly when a neighbour is down.
     volumes:
       - type: bind
@@ -151,28 +170,35 @@ services:
       retries: 12
 
   web:
+    restart: unless-stopped
     build:
       context: ../..
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_NLGCP_API_URL: "."
+        NEXT_PUBLIC_NLGCP_API_URL: "/control-api"
     environment:
       # Server-side only (never NEXT_PUBLIC): the /control-api route
-      # forwards gated POSTs to the API attaching NLGCP_CONTROL_TOKEN.
+      # forwards browser reads/downloads and gated POSTs to the API,
+      # attaching NLGCP_API_READ_TOKEN (Authorization) on every v1 request
+      # and NLGCP_CONTROL_TOKEN (X-NLGCP-Control-Token) additionally on
+      # POSTs. The two tokens must be independently generated and distinct;
+      # identical values fail closed (503) in the proxy before forwarding.
       NLGCP_API_INTERNAL_URL: http://api:8000
       NLGCP_CONTROL_TOKEN: "${NLGCP_CONTROL_TOKEN:?NLGCP_CONTROL_TOKEN must be set in .env.deploy}"
+      NLGCP_API_READ_TOKEN: "${NLGCP_API_READ_TOKEN:?NLGCP_API_READ_TOKEN must be set in .env.deploy (plaintext held only in this web container; API receives only its hash)}"
       # Supervisor login gate for /dashboard + /control-api. Required in
       # the deployment stack: the dashboard must not run open here.
       NLGCP_SUPERVISOR_PASSWORD_HASH: "${NLGCP_SUPERVISOR_PASSWORD_HASH:?NLGCP_SUPERVISOR_PASSWORD_HASH must be set in .env.deploy (scripts/generate_supervisor_password_hash.py)}"
       NLGCP_SUPERVISOR_SESSION_SECRET: "${NLGCP_SUPERVISOR_SESSION_SECRET:?NLGCP_SUPERVISOR_SESSION_SECRET must be set in .env.deploy}"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health"]
       interval: 5s
       timeout: 3s
       retries: 12
 
   nginx:
     image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    restart: unless-stopped
     depends_on: [api, web]
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${NGINX_PORT:-8080}:8080"

@@ -11,10 +11,12 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<NextResponse> {
   // Public origin from headers (request.url is container-internal
-  // 0.0.0.0:3000 behind a port mapping / NGINX).
+  // 0.0.0.0:3000 behind a port mapping / NGINX). AUD-05: Host takes
+  // precedence; X-Forwarded-Host (overwritten by NGINX in deployment)
+  // is only a fallback, so a forged forwarded host cannot steer it.
   const host =
-    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
     request.headers.get("host") ||
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
     "";
   const forwardedProto =
     request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "";

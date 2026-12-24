@@ -34,7 +34,12 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from nlgcp_api.config import resolve_data_root, settings, verify_bearer_token
+from nlgcp_api.config import (
+    preflight_data_root,
+    resolve_data_root,
+    settings,
+    verify_bearer_token,
+)
 
 logger = logging.getLogger("nlgcp_api.runtime")
 
@@ -50,6 +55,7 @@ def _default_runtime_status() -> dict[str, Any]:
         "processing": "NOT_ATTACHED",
         "network_engine": "NOT_ATTACHED",
         "control_enabled": bool(settings.control_enabled),
+        "data_root_preflight": "NOT_RUN",
     }
 
 
@@ -85,9 +91,30 @@ class RuntimeSupervisor:
                 status.update(
                     state="DEGRADED",
                     reason=f"data root unavailable ({type(exc).__name__})",
+                    data_root_preflight="FAILED",
                 )
                 state.runtime_status = status
                 return dict(status)
+
+            # AUD-14 preflight: mandatory storage must be present, inside
+            # the configured root, and writable/readable by THIS process
+            # (the deployment container's unprivileged user) before any
+            # manager attaches. Catalogue serving continues; runtime
+            # reports DEGRADED — never ready — until preflight passes.
+            # The application never creates directories implicitly; the
+            # deployment preflight tool (scripts/preflight_data_root.py,
+            # invoked by deploy.sh with --create) owns creation.
+            problems = preflight_data_root(data_root)
+            if problems:
+                status.update(
+                    state="DEGRADED",
+                    reason="data-root preflight failed",
+                    data_root_preflight="FAILED",
+                    data_root_problems=problems,
+                )
+                state.runtime_status = status
+                return dict(status)
+            status["data_root_preflight"] = "OK"
 
             try:
                 from nlgcp_correction_service import (
@@ -284,15 +311,32 @@ class RuntimeSupervisor:
             return {"accepted": True, "reason": "processing run started"}
 
     # -- control gate --------------------------------------------------------
-    def control_gate(self, authorization: str | None) -> tuple[bool, str]:
-        """Return (allowed, reason). Disabled by default; token required when on."""
+    def control_gate(
+        self,
+        authorization: str | None,
+        supplied_control_token: str | None = None,
+    ) -> tuple[bool, str]:
+        """Return (allowed, reason). Disabled by default; token required when on.
+
+        AUD-02 two-token transport: the deployment proxy presents the read
+        token in ``Authorization`` (satisfying the router-level read-token
+        dependency, which applies to POSTs too) and the control token in
+        ``X-NLGCP-Control-Token``. A present custom header — including an
+        empty or whitespace-only value — is authoritative and never falls
+        back to ``Authorization``. Only when the custom header is absent
+        (``None``) does the legacy Bearer parsing below apply, preserving
+        lab/direct-API callers.
+        """
         if not settings.control_enabled:
             return False, "CONTROL_DISABLED"
         if not settings.control_token and not settings.control_token_hash:
             return False, "CONTROL_TOKEN_NOT_CONFIGURED"
-        supplied = ""
-        if authorization and authorization.lower().startswith("bearer "):
-            supplied = authorization[7:].strip()
+        if supplied_control_token is not None:
+            supplied = supplied_control_token.strip()
+        else:
+            supplied = ""
+            if authorization and authorization.lower().startswith("bearer "):
+                supplied = authorization[7:].strip()
         if not verify_bearer_token(
             supplied,
             plaintext=settings.control_token,

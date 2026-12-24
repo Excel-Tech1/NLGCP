@@ -152,6 +152,33 @@ def test_rover_run_requires_secondary_station(_workflow_state: Path) -> None:
         router_module.control_plane_state.processing_manager = None
 
 
+@pytest.mark.parametrize(
+    "bad_epochs", [2881, 999999, 0, -5, "60", 60.5, True, None]
+)
+def test_processing_run_rejects_out_of_range_max_epochs(
+    _workflow_state: Path, bad_epochs: object
+) -> None:
+    # AUD-17 API-layer workload bound: single-day datasets cap at 2,880
+    # epochs; invalid types/values are rejected before any run starts.
+    fake = _FakeManager()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            router_module.control_plane_state.processing_manager = fake
+            resp = client.post(
+                "/api/v1/processing/run",
+                json={
+                    "dataset_id": "2011-12-05_igs08_raw_nignet",
+                    "max_epochs": bad_epochs,
+                },
+                headers=_auth(),
+            )
+        assert resp.status_code == 400
+        assert "max_epochs" in resp.json()["detail"]
+        assert fake.configs == []
+    finally:
+        router_module.control_plane_state.processing_manager = None
+
+
 def test_processing_run_still_gated(_workflow_state: Path) -> None:
     settings.control_enabled = False
     with TestClient(app, raise_server_exceptions=False) as client:

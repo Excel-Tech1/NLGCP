@@ -1,7 +1,10 @@
 """Environment-backed API configuration."""
 
+from __future__ import annotations
+
 import hashlib
 import hmac
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +20,81 @@ REQUIRED_DATA_ROOT_DIRECTORIES = (
     "processed",
     "validation",
 )
+
+# Subdirectories the API runtime writes to (processing outputs, replay
+# working state, manifests, validation artefacts). These match the
+# read-write submounts in both Compose files; every other required
+# directory is treated as read-only (immutable raw archive side).
+WRITABLE_DATA_ROOT_DIRECTORIES = ("manifests", "working", "processed", "validation")
+
+
+def preflight_data_root(root: Path, *, create: bool = False) -> list[str]:
+    """Validate a data root for safe runtime use (AUD-14).
+
+    Returns a list of stable problem codes (empty means OK). Codes carry
+    only required-subdirectory names — never host paths or secrets — so
+    they are safe to surface in status payloads and logs.
+
+    Checks: root configured/existing directory (created only when
+    ``create`` is explicitly permitted), no symlink root or subdirectories,
+    every required subdirectory present (created only with ``create``),
+    every subdirectory resolving inside the root, and access rights
+    (write+execute for writable subdirectories, read+execute for the
+    rest) for the *current* process identity — which, in the deployment
+    container, is the unprivileged runtime user, so a pass here is a real
+    guarantee rather than a host-side guess.
+    """
+    problems: list[str] = []
+    if root.is_symlink():
+        return ["DATA_ROOT_SYMLINK"]
+    if not root.exists():
+        if not create:
+            return ["DATA_ROOT_MISSING"]
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return ["DATA_ROOT_NOT_CREATABLE"]
+    if not root.is_dir():
+        return ["DATA_ROOT_NOT_DIRECTORY"]
+
+    resolved_root = root.resolve()
+    for name in REQUIRED_DATA_ROOT_DIRECTORIES:
+        subdir = root / name
+        if subdir.is_symlink():
+            problems.append(f"SYMLINK:{name}")
+            continue
+        if not subdir.exists():
+            if create:
+                try:
+                    subdir.mkdir(parents=True, exist_ok=True)
+                except OSError:
+                    problems.append(f"NOT_CREATABLE:{name}")
+                    continue
+            else:
+                problems.append(f"MISSING_DIRECTORY:{name}")
+                continue
+        if not subdir.is_dir():
+            problems.append(f"NOT_DIRECTORY:{name}")
+            continue
+        if subdir.resolve().parent != resolved_root:
+            problems.append(f"ESCAPES_ROOT:{name}")
+            continue
+        if name in WRITABLE_DATA_ROOT_DIRECTORIES:
+            if not os.access(subdir, os.W_OK | os.X_OK):
+                problems.append(f"NOT_WRITABLE:{name}")
+        elif not os.access(subdir, os.R_OK | os.X_OK):
+            problems.append(f"NOT_READABLE:{name}")
+    return problems
+
+
+def preflight_configured_data_root(settings: Settings, *, create: bool = False) -> list[str]:
+    """Preflight for the settings-configured data root (see above)."""
+    if settings.data_root is None:
+        return ["DATA_ROOT_NOT_CONFIGURED"]
+    try:
+        return preflight_data_root(settings.data_root.expanduser(), create=create)
+    except OSError:
+        return ["DATA_ROOT_INACCESSIBLE"]
 
 
 class Settings(BaseSettings):

@@ -103,3 +103,125 @@ def test_read_token_hash_takes_precedence_over_plaintext() -> None:
             ).status_code
             == 200
         )
+
+
+# --- AUD-02 two-token control authentication (S2) ---------------------------
+# The router-level read-token dependency applies to POSTs too
+# (main.main include_router dependencies are method-agnostic), so a control
+# POST must present the read token in Authorization AND the distinct
+# control token in X-NLGCP-Control-Token. Neither substitutes for the other.
+# Detail strings distinguish the layers: read dependency -> "Unauthorized",
+# control gate -> "UNAUTHORIZED"; auth-pass with detached state -> 409.
+
+_READ = "test-read-token-value"
+_CONTROL = "test-control-token-value"
+_X_CONTROL = "X-NLGCP-Control-Token"
+
+
+def _configure_both_token_gate() -> None:
+    settings.control_enabled = True
+    settings.control_token = None
+    settings.control_token_hash = _pbkdf2_hash(_CONTROL)
+    settings.api_read_token = None
+    settings.api_read_token_hash = _pbkdf2_hash(_READ)
+    supervisor.detach()
+
+
+def _detail(response: object) -> str:
+    return str(response.json().get("detail"))  # type: ignore[attr-defined]
+
+
+def test_both_tokens_required_and_sufficient_for_control_posts() -> None:
+    _configure_both_token_gate()
+    with TestClient(app, raise_server_exceptions=False) as client:
+        # Missing / missing -> read-token layer rejects.
+        resp = client.post("/api/v1/replay/pause")
+        assert resp.status_code == 401
+        assert _detail(resp) == "Unauthorized"
+
+        # Valid read only -> passes read layer, control gate rejects.
+        resp = client.post(
+            "/api/v1/replay/pause", headers={"Authorization": f"Bearer {_READ}"}
+        )
+        assert resp.status_code == 401
+        assert _detail(resp) == "UNAUTHORIZED"
+
+        # Valid control only (legacy Authorization transport) -> read layer rejects.
+        resp = client.post(
+            "/api/v1/replay/pause", headers={"Authorization": f"Bearer {_CONTROL}"}
+        )
+        assert resp.status_code == 401
+        assert _detail(resp) == "Unauthorized"
+
+        # Valid control only (custom header, no Authorization) -> read layer rejects.
+        resp = client.post("/api/v1/replay/pause", headers={_X_CONTROL: _CONTROL})
+        assert resp.status_code == 401
+        assert _detail(resp) == "Unauthorized"
+
+        # Swapped credentials -> read layer rejects (control value in Authorization).
+        resp = client.post(
+            "/api/v1/replay/pause",
+            headers={"Authorization": f"Bearer {_CONTROL}", _X_CONTROL: _READ},
+        )
+        assert resp.status_code == 401
+        assert _detail(resp) == "Unauthorized"
+
+        # Both valid -> authentication passes; detached replay then honestly
+        # conflicts (409), proving endpoint validation continued.
+        resp = client.post(
+            "/api/v1/replay/pause",
+            headers={"Authorization": f"Bearer {_READ}", _X_CONTROL: _CONTROL},
+        )
+        assert resp.status_code == 409
+        assert _detail(resp) == "REPLAY_NOT_ATTACHED"
+
+
+def test_custom_control_header_precedence_never_falls_back() -> None:
+    _configure_both_token_gate()
+    # Unit level: present-but-empty/whitespace/invalid custom header is
+    # authoritative even when Authorization carries the valid control token.
+    assert supervisor.control_gate(f"Bearer {_CONTROL}", "") == (False, "UNAUTHORIZED")
+    assert supervisor.control_gate(f"Bearer {_CONTROL}", "   ") == (False, "UNAUTHORIZED")
+    assert supervisor.control_gate(f"Bearer {_CONTROL}", "wrong-value") == (
+        False,
+        "UNAUTHORIZED",
+    )
+    # Absent custom header (None) -> legacy Authorization fallback preserved.
+    assert supervisor.control_gate(f"Bearer {_CONTROL}", None) == (True, "OK")
+    # Custom header valid regardless of Authorization content (read layer is
+    # a separate dependency; at gate level Authorization is not consulted).
+    assert supervisor.control_gate("Bearer irrelevant", _CONTROL) == (True, "OK")
+
+    # HTTP level (read gate configured, so Authorization must be the read token):
+    with TestClient(app, raise_server_exceptions=False) as client:
+        resp = client.post(
+            "/api/v1/replay/pause",
+            headers={"Authorization": f"Bearer {_READ}", _X_CONTROL: "wrong-value"},
+        )
+        assert resp.status_code == 401
+        assert _detail(resp) == "UNAUTHORIZED"
+
+
+def test_both_tokens_reach_processing_rover_and_network_validation() -> None:
+    _configure_both_token_gate()
+    both = {"Authorization": f"Bearer {_READ}", _X_CONTROL: _CONTROL}
+    read_only = {"Authorization": f"Bearer {_READ}"}
+    with TestClient(app, raise_server_exceptions=False) as client:
+        # Processing/rover: both valid -> application state check (409),
+        # read-only -> control gate rejects before any state handling.
+        resp = client.post("/api/v1/processing/run", json={}, headers=both)
+        assert resp.status_code == 409
+        assert _detail(resp) == "PROCESSING_NOT_ATTACHED"
+        resp = client.post("/api/v1/rover/run", json={}, headers=both)
+        assert resp.status_code == 409
+        assert _detail(resp) == "PROCESSING_NOT_ATTACHED"
+        resp = client.post("/api/v1/processing/run", json={}, headers=read_only)
+        assert resp.status_code == 401
+        assert _detail(resp) == "UNAUTHORIZED"
+
+        # Network rover intake: same two-token gate, then engine state.
+        resp = client.post(
+            "/api/v1/network/rover/observation", json={}, headers=both
+        )
+        assert resp.status_code == 409
+        assert _detail(resp) == "NETWORK_ENGINE_NOT_ATTACHED"

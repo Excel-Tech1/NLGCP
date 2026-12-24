@@ -70,5 +70,13 @@ export const API_ENDPOINTS = {
   roverRun: "/api/v1/rover/run",
 } as const;
 
-/** Browser-reachable prefix of the server-side control proxy. */
+/**
+ * Browser-reachable prefix of the server-side control proxy.
+ *
+ * AUD-02: deployment builds bake ``NEXT_PUBLIC_NLGCP_API_URL="/control-api"``
+ * so every browser read/download also traverses this authenticated
+ * server-side proxy (which attaches the read token server-side) instead
+ * of calling the FastAPI origin directly through NGINX. Lab builds leave
+ * the variable unset and keep the loopback direct fallback above.
+ */
 export const CONTROL_API_PREFIX = "/control-api";

@@ -5,6 +5,10 @@ services:
     image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-nlgcp}
+      # LAB ONLY (SEC-06): this CHANGE_ME default exists solely for local
+      # loopback development convenience. It must never be used beyond a
+      # throwaway local stack; the deployment compose requires a real
+      # secret (${VAR:?}) and publishes no database port at all.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME}
       POSTGRES_DB: ${POSTGRES_DB:-nlgcp}
     ports:
@@ -149,7 +153,7 @@ services:
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health"]
       interval: 5s
       timeout: 3s
       retries: 12

@@ -135,6 +135,9 @@ describe("supervisor gate", () => {
     expect(safeSupervisorNextPath("https://evil.example/phish")).toBe("/dashboard");
     expect(safeSupervisorNextPath("//evil.example")).toBe("/dashboard");
     expect(safeSupervisorNextPath("/login")).toBe("/dashboard");
+    // AUD-01: unauthenticated "/" redirects with next=/; the fallback to
+    // /dashboard is the pinned post-login behaviour for the root route.
+    expect(safeSupervisorNextPath("/")).toBe("/dashboard");
     expect(safeSupervisorNextPath(undefined)).toBe("/dashboard");
   });
 });

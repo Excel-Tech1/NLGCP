@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historical Replay, Saved runs</title>
+<!-- Design reference only. Do not copy this markup or its inline styles into the app. All data is illustrative. -->
+<style>@font-face{font-family:'Geist';src:url('../../fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}@font-face{font-family:'Geist Mono';src:url('../../fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body{margin:0}
+a{color:#121212}a:hover{color:#404040}
+a:focus-visible,button:focus-visible{outline:2px solid #121212;outline-offset:2px}</style>
+</head>
+<body>
+<div
+ style="min-height: 1021px; box-sizing: border-box; background: #FAFAFA; color: #121212; font-family: Geist, system-ui, sans-serif; letter-spacing: -0.02em; display: flex; flex-direction: column">
+<div role="note" aria-label="Safety status"
+ style="background: #0A0A0A; color: #FFFFFF; padding: 11px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 28px; font-size: 13px; line-height: 20px; letter-spacing: 0"><span><span
+ style="font-weight: 600">OPERATIONAL APPROVAL: FORBIDDEN</span><span
+ style="color: #CFCFCF"> — Observability &amp; Research Control Plane Only</span></span><span
+ style="display: flex; flex-wrap: wrap; gap: 4px 22px; font-family: Geist Mono, monospace; font-size: 12px; color: #CFCFCF"><span>ATMOS BEST = ZERO</span><span>VRS VRS_GEOMETRY_ONLY</span><span>RTCM MAX SYNTHETICALLY_VALIDATED</span><span>VALIDITY NOT_ASSESSED</span></span></div><div
+ style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch"><div
+ style="flex: 1 1 248px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #ECECEC; padding: 22px 14px 18px; display: flex; flex-direction: column">
+<div
+ style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px 14px 10px"><div
+ style="display: flex; flex-direction: column; gap: 7px"><svg width="74" height="27.2" viewBox="0 0 272 100" role="img" aria-label="L40"
+ style="flex-shrink: 0"><path fill-rule="evenodd" d="M0 0H20V80H58V100H0ZM120 0H148V60H164V80H148V100H128V80H68V62ZM128 21.5V60H95.7ZM172 50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0ZM192 50a30 30 0 1 0 60 0a30 30 0 1 0 -60 0ZM212 50a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="#0A0A0A"/></svg><span
+ style="font-size: 13px; line-height: 16px; color: #6B6B6B">GNSS Monitoring Console</span></div><button aria-label="Collapse sidebar"
+ style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M21.97 15V9C21.97 4 19.97 2 14.97 2H8.96997C3.96997 2 1.96997 4 1.96997 9V15C1.96997 20 3.96997 22 8.96997 22H14.97C19.97 22 21.97 20 21.97 15Z" stroke="#707070" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M7.96997 2V22" stroke="#707070" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M14.97 9.43945L12.41 11.9995L14.97 14.5595" stroke="#707070" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg></button></div>
+<nav aria-label="Workspaces"
+ style="display: flex; flex-direction: column; gap: 2px">
+<a href="01-overview.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M9.02 2.84016L3.63 7.04016C2.73 7.74016 2 9.23016 2 10.3602V17.7702C2 20.0902 3.89 21.9902 6.21 21.9902H17.79C20.11 21.9902 22 20.0902 22 17.7802V10.5002C22 9.29016 21.19 7.74016 20.2 7.05016L14.02 2.72016C12.62 1.74016 10.37 1.79016 9.02 2.84016Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M12 17.9902V14.9902" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Overview</a><a href="02-infrastructure-services.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M14.13 11.3406C14.52 9.70057 13.09 8.27052 11.45 8.66052C10.68 8.85052 10.05 9.48054 9.85998 10.2505C9.46998 11.8905 10.9 13.3205 12.54 12.9305C13.32 12.7405 13.95 12.1106 14.13 11.3406Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M18.0099 17.19C19.7199 15.59 20.7899 13.32 20.7899 10.79C20.7899 5.92998 16.85 2 12 2C7.14995 2 3.20996 5.93998 3.20996 10.79C3.20996 13.33 4.28996 15.62 6.01996 17.22" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M8.00002 14.5508C7.08002 13.5708 6.51001 12.2508 6.51001 10.7908C6.51001 7.76077 8.97002 5.30078 12 5.30078C15.03 5.30078 17.49 7.76077 17.49 10.7908C17.49 12.2508 16.92 13.5608 16 14.5508" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M10.3 16.6593L8.85998 18.4493C7.71998 19.8793 8.72997 21.9893 10.56 21.9893H13.43C15.26 21.9893 16.28 19.8693 15.13 18.4493L13.69 16.6593C12.83 15.5693 11.17 15.5693 10.3 16.6593Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>GNSS Infrastructure</a><a href="03-corrections-engine.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M5.46997 9C7.40297 9 8.96997 7.433 8.96997 5.5C8.96997 3.567 7.40297 2 5.46997 2C3.53697 2 1.96997 3.567 1.96997 5.5C1.96997 7.433 3.53697 9 5.46997 9Z" stroke="#6B6B6B" stroke-width="1.5"/> <path
+ d="M16.97 15H19.97C21.07 15 21.97 15.9 21.97 17V20C21.97 21.1 21.07 22 19.97 22H16.97C15.87 22 14.97 21.1 14.97 20V17C14.97 15.9 15.87 15 16.97 15Z" stroke="#6B6B6B" stroke-width="1.5"/> <path
+ d="M11.9999 5H14.6799C16.5299 5 17.3899 7.29 15.9999 8.51L8.00995 15.5C6.61995 16.71 7.47994 19 9.31994 19H11.9999" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M5.48622 5.5H5.49777" stroke="#6B6B6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M18.4862 18.5H18.4978" stroke="#6B6B6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Correction Services</a><a href="04-replay-choose.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; background: #F3F3F3; color: #121212; font-weight: 600" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M19.07 19.8201C18.88 19.8201 18.69 19.7501 18.54 19.6001C18.25 19.3101 18.25 18.8301 18.54 18.5401C22.15 14.9301 22.15 9.06012 18.54 5.46012C18.25 5.17012 18.25 4.69012 18.54 4.40012C18.83 4.11012 19.31 4.11012 19.6 4.40012C23.79 8.59012 23.79 15.4101 19.6 19.6001C19.45 19.7501 19.26 19.8201 19.07 19.8201Z" fill="#121212"/> <path
+ d="M4.93007 19.8201C4.74007 19.8201 4.55007 19.7501 4.40007 19.6001C0.210068 15.4101 0.210068 8.59012 4.40007 4.40012C4.69007 4.11012 5.17007 4.11012 5.46007 4.40012C5.75007 4.69012 5.75007 5.17012 5.46007 5.46012C1.85007 9.07012 1.85007 14.9401 5.46007 18.5401C5.75007 18.8301 5.75007 19.3101 5.46007 19.6001C5.31007 19.7501 5.12007 19.8201 4.93007 19.8201Z" fill="#121212"/> <path
+ d="M12 22.71C10.75 22.7 9.56 22.5 8.45 22.11C8.06 21.97 7.85 21.54 7.99 21.15C8.13 20.76 8.55 20.55 8.95 20.69C9.91 21.02 10.93 21.2 12.01 21.2C13.08 21.2 14.11 21.02 15.06 20.69C15.45 20.56 15.88 20.76 16.02 21.15C16.16 21.54 15.95 21.97 15.56 22.11C14.44 22.5 13.25 22.71 12 22.71Z" fill="#121212"/> <path
+ d="M15.3 3.34004C15.22 3.34004 15.13 3.33004 15.05 3.30004C14.1 2.96004 13.07 2.79004 12 2.79004C10.93 2.79004 9.91 2.97004 8.95 3.30004C8.55 3.43004 8.13 3.23004 7.99 2.84004C7.85 2.45004 8.06 2.02004 8.45 1.88004C9.57 1.49004 10.76 1.29004 12 1.29004C13.24 1.29004 14.44 1.49004 15.55 1.88004C15.94 2.02004 16.15 2.45004 16.01 2.84004C15.9 3.15004 15.61 3.34004 15.3 3.34004Z" fill="#121212"/> <path
+ d="M8.73999 12.0001V10.3301C8.73999 8.25014 10.21 7.40014 12.01 8.44014L13.46 9.28014L14.91 10.1201C16.71 11.1601 16.71 12.8601 14.91 13.9001L13.46 14.7401L12.01 15.5801C10.21 16.6201 8.73999 15.7701 8.73999 13.6901V12.0001Z" fill="#121212"/> </g></svg>Historical Replay</a>
+<span
+ style="padding: 20px 10px 8px; font-size: 13px; line-height: 18px; color: #6B6B6B">Research</span><a href="05-experiments.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M10.05 2.5293L4.03002 6.4593C2.10002 7.7193 2.10002 10.5393 4.03002 11.7993L10.05 15.7293C11.13 16.4393 12.91 16.4393 13.99 15.7293L19.98 11.7993C21.9 10.5393 21.9 7.7293 19.98 6.4693L13.99 2.5393C12.91 1.8193 11.13 1.8193 10.05 2.5293Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M5.63 13.0801L5.62 17.7701C5.62 19.0401 6.6 20.4001 7.8 20.8001L10.99 21.8601C11.54 22.0401 12.45 22.0401 13.01 21.8601L16.2 20.8001C17.4 20.4001 18.38 19.0401 18.38 17.7701V13.1301" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M21.4 15V9" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Experiments &amp; Research</a><a href="06-architecture-map.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M5 9V16" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M5.25 8.5C7.04493 8.5 8.5 7.04493 8.5 5.25C8.5 3.45507 7.04493 2 5.25 2C3.45507 2 2 3.45507 2 5.25C2 7.04493 3.45507 8.5 5.25 8.5Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M5 22C6.65685 22 8 20.6569 8 19C8 17.3431 6.65685 16 5 16C3.34315 16 2 17.3431 2 19C2 20.6569 3.34315 22 5 22Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M19 22C20.6569 22 22 20.6569 22 19C22 17.3431 20.6569 16 19 16C17.3431 16 16 17.3431 16 19C16 20.6569 17.3431 22 19 22Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M5.13 9C5.58 10.75 7.18 12.05 9.07 12.04L12.5 12.03C15.12 12.02 17.35 13.7 18.17 16.04" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Architecture</a>
+<span
+ style="padding: 20px 10px 8px; font-size: 13px; line-height: 18px; color: #6B6B6B">Oversight</span><a href="07-security-findings.html"
+ style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; text-decoration: none; font-size: 15px; line-height: 20px; color: #404040"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M10.49 2.23055L5.50003 4.11055C4.35003 4.54055 3.41003 5.90055 3.41003 7.12055V14.5505C3.41003 15.7305 4.19003 17.2805 5.14003 17.9905L9.44003 21.2005C10.85 22.2605 13.17 22.2605 14.58 21.2005L18.88 17.9905C19.83 17.2805 20.61 15.7305 20.61 14.5505V7.12055C20.61 5.89055 19.67 4.53055 18.52 4.10055L13.53 2.23055C12.68 1.92055 11.32 1.92055 10.49 2.23055Z" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M9.05005 11.8697L10.66 13.4797L14.96 9.17969" stroke="#6B6B6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Security &amp; Governance</a>
+</nav>
+<div
+ style="flex: 1; min-height: 32px"></div>
+<div
+ style="border-top: 1px solid #ECECEC; padding: 16px 10px 0; display: flex; flex-direction: column; gap: 14px">
+<div
+ style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px; color: #6B6B6B"><div
+ style="display: flex; justify-content: space-between"><span>Control plane</span><span
+ style="color: #282828">READ-ONLY</span></div><div
+ style="display: flex; justify-content: space-between"><span>Access</span><span
+ style="color: #282828">Signed in</span></div><div
+ style="display: flex; justify-content: space-between"><span>Boundary</span><span
+ style="font-family: Geist Mono, monospace; color: #282828; letter-spacing: 0">127.0.0.1</span></div></div>
+<div
+ style="display: flex; align-items: center; justify-content: space-between"><span
+ style="font-size: 14px; line-height: 20px; font-weight: 600">Dr Y.D Opaluwa</span><a href="08-sign-in.html" aria-label="Sign out"
+ style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><path
+ d="M17.4399 14.62L19.9999 12.06L17.4399 9.5" stroke="#707070" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M9.75977 12.0596H19.9298" stroke="#707070" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M11.7598 20C7.33977 20 3.75977 17 3.75977 12C3.75977 7 7.33977 4 11.7598 4" stroke="#707070" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+</div></div><div
+ style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column"><header
+ style="background: #FFFFFF; border-bottom: 1px solid #ECECEC; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
+<div
+ style="display: flex; align-items: center; gap: 12px"><h1
+ style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Historical Replay</h1><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>API 17/17</span><a href="07-security-diagnostics.html" aria-label="4 faults today, open diagnostics"
+ style="display: inline-flex; text-decoration: none"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FFF3DD; color: #7A4800; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path
+ d="M4 0.5L8 7.5H0Z" fill="#B56A00"/></svg>4 FAULTS</span></a></div>
+<div
+ style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; font-size: 14px; line-height: 20px; color: #6B6B6B"><span>System <span
+ style="color: #282828; font-variant-numeric: tabular-nums">11:20:04 UTC</span></span><span>Last sync <span
+ style="color: #282828">4s ago</span></span><span>Last data <span
+ style="color: #282828">NO STREAM DATA</span></span>
+<button aria-pressed="true"
+ style="display: inline-flex; align-items: center; gap: 8px; height: 36px; border: 0; background: transparent; padding: 0; font-family: inherit; font-size: 14px; letter-spacing: -0.02em; color: #282828"><span
+ style="width: 32px; height: 20px; border-radius: 999px; background: #121212; display: flex; justify-content: flex-end; align-items: center; padding: 0 2px; box-sizing: border-box"><span
+ style="width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF"></span></span>Auto 15s</button><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; flex-shrink: 0; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><path
+ d="M14.55 21.67C18.84 20.54 22 16.64 22 12C22 6.48 17.56 2 12 2C5.33 2 2 7.56 2 7.56M2 7.56V3M2 7.56H4.01H6.44" stroke="#282828" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M2 12C2 17.52 6.48 22 12 22" stroke="#282828" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"/></svg>Refresh</button></div></header><div role="note"
+ style="position: sticky; top: 0; z-index: 2; background: #EDEDED; border-bottom: 1px solid #DEDEDE; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; line-height: 20px; letter-spacing: 0"><span
+ style="font-weight: 600">ARCHIVED DATA — NOT LIVE</span><span
+ style="color: #4A4A4A">Everything on this page comes from recordings.</span></div><main id="main"
+ style="padding: 24px; display: flex; flex-direction: column; gap: 16px"><nav aria-label="Historical Replay views"
+ style="align-self: flex-start; display: inline-flex; gap: 2px; background: #F0F0F0; border-radius: 12px; padding: 3px"><a href="04-replay-choose.html"
+ style="display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 9px; text-decoration: none; font-size: 14px; line-height: 20px; color: #555555">Replay</a><a href="04-replay-saved-runs.html" aria-current="page"
+ style="display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 9px; text-decoration: none; font-size: 14px; line-height: 20px; background: #FFFFFF; color: #121212; font-weight: 600; box-shadow: 0 1px 2px rgba(40,40,40,.10), 0 0 0 1px #E7E7E7">Saved runs</a></nav><section
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px"><div
+ style="flex: 1 1 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>NOTHING RUNNING</span><p
+ style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.03em">No processing run is active.</p><p
+ style="margin: 0; max-width: 620px; font-size: 16px; line-height: 23px; color: #555555">A run works through a recording and saves its results here. Finished runs are records, so they never change.</p></div><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex-shrink: 0; background: #121212; color: #FFFFFF; box-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z" stroke="#FFFFFF" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>New processing run</button></section><div
+ style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start"><div
+ style="flex: 999 1 640px; min-width: 0"><section
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; "><div
+ style="padding: 18px 20px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div
+ style="display: flex; flex-direction: column; gap: 4px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Saved runs</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Every replay, processing and rover run kept on this system.</span></div></div><div
+ style="overflow-x: auto"><table
+ style="width: 100%; border-collapse: collapse"><thead><tr
+ style="background: #FAFAFA"><th scope="col"
+ style="text-align: left; padding: 11px 9px 11px 20px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Run</th><th scope="col"
+ style="text-align: left; padding: 11px 9px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Type</th><th scope="col"
+ style="text-align: left; padding: 11px 9px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Dataset</th><th scope="col"
+ style="text-align: left; padding: 11px 9px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Finished (UTC)</th><th scope="col"
+ style="text-align: left; padding: 11px 9px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Ended as</th><th scope="col"
+ style="text-align: right; padding: 11px 20px 11px 9px; font-size: 13px; line-height: 18px; font-weight: 400; color: #6B6B6B; white-space: nowrap">Data</th></tr></thead><tbody><tr><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-left: 20px; height: 54px"><button
+ style="border: 0; background: transparent; padding: 0; height: 40px; color: #121212; font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 14px; font-weight: 600">RUN-0042</button></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; ">Replay</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">OSGF_2014_120</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums">24 Dec, 11:10</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>COMPLETED</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-right: 20px; text-align: right"><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">ARCHIVED</span></td></tr><tr aria-selected="true"><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; padding-left: 20px; height: 54px"><button
+ style="border: 0; background: transparent; padding: 0; height: 40px; color: #121212; font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 14px; font-weight: 600">RUN-0041</button></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; ">Processing</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; "><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">NIGNET_2012_200</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; font-variant-numeric: tabular-nums">23 Dec, 16:24</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; "><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>COMPLETED</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; background: #F3F3F3; padding-right: 20px; text-align: right"><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">ARCHIVED</span></td></tr><tr><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-left: 20px; height: 54px"><button
+ style="border: 0; background: transparent; padding: 0; height: 40px; color: #121212; font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 14px; font-weight: 600">RUN-0040</button></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; ">Processing</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">NIGNET_2012_200</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums">23 Dec, 15:02</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FDECEE; color: #A80D1A; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="0.5" y="0.5" width="7" height="7" fill="#C50F1F"/></svg>FAILED</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-right: 20px; text-align: right"><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">ARCHIVED</span></td></tr><tr><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-left: 20px; height: 54px"><button
+ style="border: 0; background: transparent; padding: 0; height: 40px; color: #121212; font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 14px; font-weight: 600">RUN-0039</button></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; ">Rover</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">OSGF_2014_120</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums">22 Dec, 09:47</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>COMPLETED</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-right: 20px; text-align: right"><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">ARCHIVED</span></td></tr><tr><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-left: 20px; height: 54px"><button
+ style="border: 0; background: transparent; padding: 0; height: 40px; color: #121212; font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 14px; font-weight: 600">RUN-0038</button></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; ">Replay</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">ULAG_2013_071</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums">21 Dec, 13:30</td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; "><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>STOPPED</span></td><td
+ style="padding: 0 9px; height: 46px; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px; white-space: nowrap; padding-right: 20px; text-align: right"><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">ARCHIVED</span></td></tr></tbody></table></div></section></div><aside aria-label="Run details"
+ style="background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 16px; box-sizing: border-box; min-width: 0; flex: 1 1 320px; padding: 20px; display: flex; flex-direction: column; gap: 16px; align-self: flex-start"><div
+ style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px"><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 20px; line-height: 26px; font-weight: 600">RUN-0041</span><div
+ style="display: flex; flex-wrap: wrap; gap: 8px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>COMPLETED</span><span
+ style="display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border: 1px solid #DCDCDC; border-radius: 6px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0; color: #4A4A4A; white-space: nowrap">RESEARCH_ONLY</span></div></div><div
+ style="background: #F3F3F3; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: #282828">ARCHIVED DATA — NOT LIVE</div><div><div
+ style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px"><span
+ style="color: #6B6B6B">Type</span><span
+ style="text-align: right; font-variant-numeric: tabular-nums">Processing</span></div><div
+ style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px"><span
+ style="color: #6B6B6B">Dataset</span><span
+ style="text-align: right; font-variant-numeric: tabular-nums"><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">NIGNET_2012_200</span></span></div><div
+ style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px"><span
+ style="color: #6B6B6B">Stations</span><span
+ style="text-align: right; font-variant-numeric: tabular-nums">6</span></div><div
+ style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px"><span
+ style="color: #6B6B6B">Took</span><span
+ style="text-align: right; font-variant-numeric: tabular-nums">12 min 05 s</span></div><div
+ style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ECECEC; font-size: 14px; line-height: 20px"><span
+ style="color: #6B6B6B">Accuracy checked</span><span
+ style="text-align: right; font-variant-numeric: tabular-nums">No</span></div></div><div
+ style="display: flex; flex-direction: column; gap: 6px"><h2
+ style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600">Files</h2><ul
+ style="list-style: none; margin: 0; padding: 0"><li
+ style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECEC; min-height: 52px"><div
+ style="display: flex; flex-direction: column; gap: 1px"><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">manifest.json</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">4 KB</span></div><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex-shrink: 0; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE">Download</button></li><li
+ style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECEC; min-height: 52px"><div
+ style="display: flex; flex-direction: column; gap: 1px"><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">solution.csv</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">2.3 MB</span></div><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex-shrink: 0; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE">Download</button></li><li
+ style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ECECEC; min-height: 52px"><div
+ style="display: flex; flex-direction: column; gap: 1px"><span
+ style="font-family: Geist Mono, monospace; letter-spacing: 0; font-size: 13px">run.log</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">88 KB</span></div><button
+ style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none; flex-shrink: 0; background: linear-gradient(#FFFFFF, #F7F7F7); color: #282828; box-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE">Download</button></li></ul></div></aside></div></main></div></div>
+</div>
+</body>
+</html>

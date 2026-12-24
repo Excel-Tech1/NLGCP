@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone, Replay running</title>
+<!-- Design reference only. Do not copy this markup or its inline styles into the app. All data is illustrative. -->
+<style>@font-face{font-family:'Geist';src:url('../../fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}@font-face{font-family:'Geist Mono';src:url('../../fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body{margin:0}
+a{color:#121212}a:hover{color:#404040}
+a:focus-visible,button:focus-visible{outline:2px solid #121212;outline-offset:2px}</style>
+</head>
+<body>
+<div
+ style="min-height: 1525px; box-sizing: border-box; background: #F7F7F7; color: #121212; font-family: Geist, system-ui, sans-serif; letter-spacing: -0.02em; display: flex; flex-direction: column">
+<div role="note" aria-label="Safety status"
+ style="position: sticky; top: 0; z-index: 5; background: #0A0A0A; color: #FFFFFF; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; letter-spacing: 0"><div
+ style="display: flex; flex-direction: column"><span
+ style="font-size: 14px; line-height: 20px; font-weight: 600">OPERATIONAL APPROVAL: FORBIDDEN</span><span
+ style="font-size: 13px; line-height: 18px; color: #CFCFCF">Observability &amp; Research Control Plane Only</span></div><div
+ style="display: flex; flex-wrap: wrap; gap: 0 16px; font-family: Geist Mono, monospace; font-size: 12px; line-height: 18px; color: #CFCFCF"><span>ATMOS BEST = ZERO</span><span>VRS VRS_GEOMETRY_ONLY</span><span>RTCM MAX SYNTHETICALLY_VALIDATED</span><span>VALIDITY NOT_ASSESSED</span></div></div><div role="note"
+ style="position: sticky; top: 122px; z-index: 4; background: #EDEDED; border-bottom: 1px solid #DEDEDE; padding: 9px 16px; font-size: 13px; line-height: 18px; letter-spacing: 0; font-weight: 600">HISTORICAL ARCHIVE — NOT LIVE INGESTION</div><header
+ style="padding: 12px 16px 0; display: flex; align-items: center; justify-content: space-between"><a href="02-menu-open.html" aria-label="Open menu"
+ style="width: 44px; height: 44px; box-sizing: border-box; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(40,40,40,.10), 0 0 0 1px #ECECEC; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M3 7H21" stroke="#121212" stroke-width="1.5" stroke-linecap="round"/> <path
+ d="M3 12H21" stroke="#121212" stroke-width="1.5" stroke-linecap="round"/> <path
+ d="M3 17H21" stroke="#121212" stroke-width="1.5" stroke-linecap="round"/> </g></svg></a><svg width="58" height="21.3" viewBox="0 0 272 100" role="img" aria-label="L40"
+ style="flex-shrink: 0"><path fill-rule="evenodd" d="M0 0H20V80H58V100H0ZM120 0H148V60H164V80H148V100H128V80H68V62ZM128 21.5V60H95.7ZM172 50a50 50 0 1 0 100 0a50 50 0 1 0 -100 0ZM192 50a30 30 0 1 0 60 0a30 30 0 1 0 -60 0ZM212 50a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="#0A0A0A"/></svg><button aria-label="Refresh now"
+ style="width: 44px; height: 44px; box-sizing: border-box; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(40,40,40,.10), 0 0 0 1px #ECECEC; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><path
+ d="M14.55 21.67C18.84 20.54 22 16.64 22 12C22 6.48 17.56 2 12 2C5.33 2 2 7.56 2 7.56M2 7.56V3M2 7.56H4.01H6.44" stroke="#121212" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M2 12C2 17.52 6.48 22 12 22" stroke="#121212" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"/></svg></button></header><main id="main"
+ style="padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px"><div
+ style="padding: 0 4px; display: flex; flex-direction: column; gap: 12px"><h1
+ style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.03em">Historical Replay</h1><div
+ style="display: flex; align-items: center; gap: 8px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>API 17/17</span><a href="../console/07-security-diagnostics.html" aria-label="4 faults today, open diagnostics"
+ style="display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; text-decoration: none"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FFF3DD; color: #7A4800; border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path
+ d="M4 0.5L8 7.5H0Z" fill="#B56A00"/></svg>4 FAULTS</span></a><span
+ style="margin-left: auto; display: flex"><button aria-pressed="true"
+ style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -12px 0; border: 0; background: transparent; padding: 0; font-family: inherit; font-size: 14px; letter-spacing: -0.02em; color: #282828"><span
+ style="width: 36px; height: 22px; border-radius: 999px; background: #121212; display: flex; justify-content: flex-end; align-items: center; padding: 0 2px; box-sizing: border-box"><span
+ style="width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF"></span></span>Auto 15s</button></span></div><div
+ style="display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; line-height: 19px; color: #6B6B6B; font-variant-numeric: tabular-nums"><span>System 11:20:04 UTC</span><span>Last sync 4s ago</span><span>Last data NO STREAM DATA</span></div></div><nav aria-label="Historical Replay views"
+ style="display: flex; gap: 2px; background: #EDEDED; border-radius: 999px; padding: 3px"><a href="04-replay-running.html" aria-current="page"
+ style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 8px; border: 0; border-radius: 999px; font-family: inherit; letter-spacing: -0.02em; font-size: 14px; white-space: nowrap; text-decoration: none; background: #FFFFFF; color: #121212; font-weight: 600; box-shadow: 0 1px 3px rgba(40,40,40,.12)">Replay</a><a href="../console/04-replay-saved-runs.html"
+ style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 8px; border: 0; border-radius: 999px; font-family: inherit; letter-spacing: -0.02em; font-size: 14px; white-space: nowrap; text-decoration: none; background: transparent; color: #555555">Saved runs</a></nav><section aria-label="Replay"
+ style="background: #FFFFFF; border-radius: 20px; box-sizing: border-box; min-width: 0; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 20px"><div
+ style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px"><span
+ style="display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #F3F3F3; color: #5E5E5E; border: 1px solid transparent; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0; white-space: nowrap; flex-shrink: 0"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="none" stroke="#6B6B6B" stroke-width="1.5" /></svg>RUNNING</span><div
+ style="display: flex; flex-direction: column; gap: 4px"><p
+ style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.03em">Replaying OSGF, 30 April 2014.</p><p
+ style="margin: 0; font-size: 16px; line-height: 23px; color: #555555">Recorded in Abuja more than 12 years ago. Playing on this machine only.</p></div></div><div
+ style="display: flex; flex-direction: column; gap: 12px"><p
+ style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">09:36 <span
+ style="font-size: 24px; letter-spacing: -0.03em; color: #6B6B6B">of 24:00</span></p><div role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Recording played"
+ style="height: 10px; border-radius: 999px; background: #E7E7E7; overflow: hidden"><div
+ style="width: 40%; height: 100%; border-radius: 999px; background: #121212"></div></div><div
+ style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: #6B6B6B"><span>Recorded time, not a live clock</span><span>40%</span></div></div><div
+ style="display: flex; flex-direction: column; gap: 10px"><div
+ style="display: flex; gap: 10px"><button
+ style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border: 0; border-radius: 999px; background: #121212; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M10.65 19.11V4.89C10.65 3.54 10.08 3 8.64 3H5.01C3.57 3 3 3.54 3 4.89V19.11C3 20.46 3.57 21 5.01 21H8.64C10.08 21 10.65 20.46 10.65 19.11Z" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path
+ d="M21 19.11V4.89C21 3.54 20.43 3 18.99 3H15.36C13.93 3 13.35 3.54 13.35 4.89V19.11C13.35 20.46 13.92 21 15.36 21H18.99C20.43 21 21 20.46 21 19.11Z" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Pause</button><button
+ style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border: 0; border-radius: 999px; background: #FDECEE; color: #A80D1A; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+ style="flex-shrink: 0"><g> <path
+ d="M9.3 21H14.7C19.2 21 21 19.2 21 14.7V9.3C21 4.8 19.2 3 14.7 3H9.3C4.8 3 3 4.8 3 9.3V14.7C3 19.2 4.8 21 9.3 21Z" stroke="#A80D1A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </g></svg>Stop</button></div><span
+ style="text-align: center; font-size: 13px; line-height: 18px; color: #6B6B6B">Confirmed by the system 4s ago</span></div></section><section aria-label="Replay counts"
+ style="background: #FFFFFF; border-radius: 20px; box-sizing: border-box; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #ECECEC; overflow: hidden"><div
+ style="background: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Readings played</span><span
+ style="font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums">1,150</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">of 2,880</span></div><div
+ style="background: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Gaps found</span><span
+ style="font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums">2</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">Readings missing</span></div><div
+ style="background: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Started</span><span
+ style="font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums">11:08:31</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">UTC, today</span></div><div
+ style="background: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px"><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">Frames streamed</span><span
+ style="font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums">0</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B">Not sent to the caster</span></div></section><section
+ style="background: #FFFFFF; border-radius: 20px; box-sizing: border-box; min-width: 0; "><div
+ style="padding: 18px 18px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div
+ style="display: flex; flex-direction: column; gap: 3px"><h2
+ style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 600">Log</h2><span
+ style="font-size: 14px; line-height: 20px; color: #6B6B6B">What the replay reported, newest first.</span></div></div><ul
+ style="list-style: none; margin: 0; padding: 0 18px 4px"><li
+ style="padding: 12px 0; border-top: 1px solid #ECECEC; display: flex; flex-direction: column; gap: 2px"><span
+ style="font-size: 15px; line-height: 21px; overflow-wrap: anywhere">1,150 readings played</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B; font-variant-numeric: tabular-nums">11:20:00 UTC, recorded time 09:36:00</span></li><li
+ style="padding: 12px 0; border-top: 1px solid #ECECEC; display: flex; flex-direction: column; gap: 2px"><span
+ style="font-size: 15px; line-height: 21px; overflow-wrap: anywhere">Gap found, 1 reading missing</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B; font-variant-numeric: tabular-nums">11:15:47 UTC, recorded time 06:12:30</span></li><li
+ style="padding: 12px 0; border-top: 1px solid #ECECEC; display: flex; flex-direction: column; gap: 2px"><span
+ style="font-size: 15px; line-height: 21px; overflow-wrap: anywhere">Gap found, 1 reading missing</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B; font-variant-numeric: tabular-nums">11:11:20 UTC, recorded time 02:14:00</span></li><li
+ style="padding: 12px 0; border-top: 1px solid #ECECEC; display: flex; flex-direction: column; gap: 2px"><span
+ style="font-size: 15px; line-height: 21px; overflow-wrap: anywhere">First reading played</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B; font-variant-numeric: tabular-nums">11:08:33 UTC, recorded time 00:00:00</span></li><li
+ style="padding: 12px 0; border-top: 1px solid #ECECEC; display: flex; flex-direction: column; gap: 2px"><span
+ style="font-size: 15px; line-height: 21px; overflow-wrap: anywhere">Replay accepted, dataset OSGF_2014_120</span><span
+ style="font-size: 13px; line-height: 18px; color: #6B6B6B; font-variant-numeric: tabular-nums">11:08:31 UTC, not started yet</span></li></ul></section></main>
+</div>
+</body>
+</html>

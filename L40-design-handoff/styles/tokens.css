@@ -1,0 +1,59 @@
+/* L40 design tokens. Light theme only. Names are suggestions: the job is to put these VALUES
+   behind the variable names the app already uses. See docs/02-colours-type-spacing.md. */
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --l40-canvas: #FAFAFA;          /* console page */
+  --l40-canvas-soft: #F7F7F7;     /* phone and portal page */
+  --l40-surface: #FFFFFF;         /* cards, sidebar, header */
+  --l40-surface-sunken: #F3F3F3;  /* selected rows, active nav, not live banners */
+  --l40-track: #F0F0F0;           /* tab track, soft buttons */
+  --l40-black: #0A0A0A;           /* safety strip, sign in panel, logo */
+
+  /* Lines */
+  --l40-line: #ECECEC;            /* card borders, row dividers */
+  --l40-line-strong: #DEDEDE;     /* button and tag edges */
+  --l40-line-input: #8A8A8A;      /* inputs and radios. Needs 3:1 on white */
+
+  /* Text */
+  --l40-text: #121212;
+  --l40-text-control: #282828;    /* labels in secondary buttons, values */
+  --l40-text-body: #555555;       /* longer sentences */
+  --l40-text-muted: #6B6B6B;      /* labels, captions, N/A. Lightest text allowed */
+  --l40-text-on-black: #FFFFFF;
+  --l40-text-on-black-muted: #CFCFCF;
+
+  /* Brand action. Black is the brand colour. There is no accent colour */
+  --l40-action: #121212;
+
+  /* Status. Only ever used for status, never as decoration */
+  --l40-healthy-bg: #EAF5EA;     --l40-healthy-text: #0B5A0B;     --l40-healthy-mark: #107C10;
+  --l40-degraded-bg: #FFF3DD;    --l40-degraded-text: #7A4800;    --l40-degraded-mark: #B56A00;
+  --l40-blocked-bg: #121212;     --l40-blocked-text: #FFFFFF;     --l40-blocked-mark: #FFFFFF;
+  --l40-unavailable-bg: #FFFFFF; --l40-unavailable-text: #5E5E5E; --l40-unavailable-line: #CFCFCF; --l40-unavailable-mark: #6B6B6B;
+  --l40-unknown-bg: #F3F3F3;     --l40-unknown-text: #5E5E5E;     --l40-unknown-mark: #6B6B6B;
+  --l40-failure-bg: #FDECEE;     --l40-failure-text: #A80D1A;     --l40-failure-mark: #C50F1F;
+
+  /* Type */
+  --l40-font: "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --l40-mono: "Geist Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --l40-tracking: -0.02em;        /* all Geist text */
+  --l40-tracking-tight: -0.03em;  /* 20px and larger */
+
+  /* Space: 4px grid */
+  --l40-1: 4px; --l40-2: 8px; --l40-3: 12px; --l40-4: 16px; --l40-5: 20px; --l40-6: 24px; --l40-7: 28px; --l40-8: 32px;
+
+  /* Shape */
+  --l40-r-tag: 6px; --l40-r-inner: 8px; --l40-r-button: 10px; --l40-r-panel: 12px; --l40-r-card: 16px; --l40-r-card-lg: 20px; --l40-r-pill: 999px;
+
+  /* Depth: buttons only. Cards stay flat */
+  --l40-btn-primary-shadow: inset 0 0 6px 2px rgba(255,255,255,.24), 0 3px 6px rgba(0,0,0,.20), 0 0 0 1px #121212;
+  --l40-btn-secondary-shadow: 0 1px 2px rgba(40,40,40,.08), 0 0 0 1px #DEDEDE;
+  --l40-focus: 2px solid #121212;
+
+  --l40-sidebar: 248px;
+}

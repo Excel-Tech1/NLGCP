@@ -1276,10 +1276,12 @@ def _persisted_run_summaries() -> list[dict[str, Any]]:
     return summaries[:50]
 
 
-def _control_gate_or_403(authorization: str | None) -> None:
+def _control_gate_or_403(
+    authorization: str | None, supplied_control_token: str | None = None
+) -> None:
     from nlgcp_api.runtime import supervisor
 
-    allowed, reason = supervisor.control_gate(authorization)
+    allowed, reason = supervisor.control_gate(authorization, supplied_control_token)
     if allowed:
         return
     status = 403 if reason in ("CONTROL_DISABLED", "CONTROL_TOKEN_NOT_CONFIGURED") else 401
@@ -1307,10 +1309,12 @@ def runtime_status() -> dict[str, Any]:
 
 @v1_router.post("/replay/start")
 async def replay_start(
-    request: Request, authorization: str | None = Header(default=None)
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
 ) -> dict[str, Any]:
     """23. Start a supervised historical replay (gated; disabled by default)."""
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, x_nlgcp_control_token)
     orchestrator = control_plane_state.replay_orchestrator
     if orchestrator is None:
         raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
@@ -1334,9 +1338,12 @@ async def replay_start(
 
 
 @v1_router.post("/replay/pause")
-def replay_pause(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def replay_pause(
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
+) -> dict[str, Any]:
     """24. Pause the supervised replay (gated)."""
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, x_nlgcp_control_token)
     orchestrator = control_plane_state.replay_orchestrator
     if orchestrator is None:
         raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
@@ -1349,9 +1356,12 @@ def replay_pause(authorization: str | None = Header(default=None)) -> dict[str, 
 
 
 @v1_router.post("/replay/resume")
-def replay_resume(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def replay_resume(
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
+) -> dict[str, Any]:
     """25. Resume the supervised replay (gated)."""
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, x_nlgcp_control_token)
     orchestrator = control_plane_state.replay_orchestrator
     if orchestrator is None:
         raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
@@ -1364,9 +1374,12 @@ def replay_resume(authorization: str | None = Header(default=None)) -> dict[str,
 
 
 @v1_router.post("/replay/stop")
-def replay_stop(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def replay_stop(
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
+) -> dict[str, Any]:
     """26. Stop the supervised replay (gated)."""
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, x_nlgcp_control_token)
     orchestrator = control_plane_state.replay_orchestrator
     if orchestrator is None:
         raise HTTPException(status_code=409, detail="REPLAY_NOT_ATTACHED")
@@ -1379,7 +1392,12 @@ def replay_stop(authorization: str | None = Header(default=None)) -> dict[str, A
 
 
 async def _start_supervised_processing(
-    request: Request, authorization: str | None, *, run_baseline: bool, action: str
+    request: Request,
+    authorization: str | None,
+    supplied_control_token: str | None = None,
+    *,
+    run_baseline: bool,
+    action: str,
 ) -> dict[str, Any]:
     """Shared gated processing/rover start path.
 
@@ -1389,7 +1407,7 @@ async def _start_supervised_processing(
     single-base diagnostic (software-rover positioning on archived data);
     it requires an explicit secondary (rover) station.
     """
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, supplied_control_token)
     manager = control_plane_state.processing_manager
     if manager is None:
         raise HTTPException(status_code=409, detail="PROCESSING_NOT_ATTACHED")
@@ -1404,6 +1422,22 @@ async def _start_supervised_processing(
         raise HTTPException(
             status_code=400, detail="secondary_station_id required for rover baseline"
         )
+    # AUD-17 workload restriction (API layer only; direct library/script
+    # use is unaffected): supervised datasets are single-day archives at
+    # native 30 s sampling (2,880 epochs/day), so larger requests are
+    # operator error. This is a sanity bound, NOT a validated-performance
+    # claim — full-day runs under the deployment memory cap remain
+    # unvalidated until the Phase 3 benchmark procedure is executed.
+    raw_max_epochs = body.get("max_epochs", 60)
+    if (
+        isinstance(raw_max_epochs, bool)
+        or not isinstance(raw_max_epochs, int)
+        or not (1 <= raw_max_epochs <= 2880)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="max_epochs out of supported range (1..2880)",
+        )
     from nlgcp_correction_service.gnss_processing import GnssProcessingConfig
 
     try:
@@ -1413,7 +1447,7 @@ async def _start_supervised_processing(
             output_dir=str(_processing_output_root()),
             reference_station_id=body.get("reference_station_id"),
             secondary_station_id=secondary,
-            max_epochs=body.get("max_epochs", 60),
+            max_epochs=raw_max_epochs,
             publish_to_caster=bool(body.get("publish_to_caster", False)),
             run_rtklib_baseline=run_baseline,
         )
@@ -1438,17 +1472,25 @@ async def _start_supervised_processing(
 
 @v1_router.post("/processing/run")
 async def processing_run(
-    request: Request, authorization: str | None = Header(default=None)
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
 ) -> dict[str, Any]:
     """27. Start a supervised processing run on the worker thread (gated)."""
     return await _start_supervised_processing(
-        request, authorization, run_baseline=False, action="processing_run"
+        request,
+        authorization,
+        x_nlgcp_control_token,
+        run_baseline=False,
+        action="processing_run",
     )
 
 
 @v1_router.post("/rover/run")
 async def rover_run(
-    request: Request, authorization: str | None = Header(default=None)
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
 ) -> dict[str, Any]:
     """27b. Software-rover positioning on archived data (gated).
 
@@ -1458,7 +1500,11 @@ async def rover_run(
     validation, never an operational accuracy claim.
     """
     return await _start_supervised_processing(
-        request, authorization, run_baseline=True, action="rover_run"
+        request,
+        authorization,
+        x_nlgcp_control_token,
+        run_baseline=True,
+        action="rover_run",
     )
 
 
@@ -1495,7 +1541,9 @@ def download_processing_run_file(run_id: str, filename: str) -> FileResponse:
 
 @v1_router.post("/network/rover/observation")
 async def network_rover_observation(
-    request: Request, authorization: str | None = Header(default=None)
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_nlgcp_control_token: str | None = Header(default=None, alias="X-NLGCP-Control-Token"),
 ) -> dict[str, Any]:
     """Sprint S5: authenticated rover intake into the WS5 network engine.
 
@@ -1508,7 +1556,7 @@ async def network_rover_observation(
     """
     import math as _math
 
-    _control_gate_or_403(authorization)
+    _control_gate_or_403(authorization, x_nlgcp_control_token)
     engine = control_plane_state.network_engine
     if engine is None:
         raise HTTPException(status_code=409, detail="NETWORK_ENGINE_NOT_ATTACHED")
