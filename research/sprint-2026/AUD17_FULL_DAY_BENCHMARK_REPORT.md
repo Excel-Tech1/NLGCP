@@ -64,3 +64,9 @@ redeployed (exit 0, only `api` recreated, `MemoryLimit=1073741824`, `/health`
 `memory.peak` = 377,163,776 B (~360 MiB) — **well under the 1 GiB cap**.
 D12 remains PASS* pending the owner's formal scope acceptance for routine
 full-day reliance; the resource blocker is resolved.
+
+**Owner acceptance recorded 2026-12-25:** owner directed "carry on" after
+the recommendation presentation — full-day scope accepted within the
+existing API 1..2880 bound at the raised 1G limit. D12 → PASS. This accepts
+the benchmarked manager-pipeline full-day shape (DOY011 evidence); it does
+not validate operational/Network-RTK use.
