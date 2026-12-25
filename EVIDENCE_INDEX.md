@@ -1,4 +1,11 @@
 # Evidence Index
+## AUD-17 full-day benchmark (2026-12-25)
+
+| Date | Stage | Contribution | Evidence | Result |
+|---|---|---|---|---|
+| 2026-12-25 | Benchmark | Full-day (2,880-epoch) manager-pipeline runs on staged DOY011 inside deployed API container: static×2 + kinematic all completed ~8 s, RTCM byte-identical ×3 (535,684 B), no OOM; cgroup peak = 512 MiB cap exactly. DOY001/051+ correctly QC-REJECTED in screening. BRDC mode defect (400) fixed owner-approved (`o+r`, 24 files) | `AUD17_FULL_DAY_BENCHMARK_REPORT.md`; VM `benchmark-aud17.log` | Feasible but at-cap; D12 PASS* pending owner cap/scope decision |
+| 2026-12-25 | Git | Everything committed | `89474a2` (39 files) + benchmark docs follow-up | Tree clean at `89474a2` |
+
 ## Deployment execution + post-deployment validation (2026-12-25)
 
 | Date | Stage | Contribution | Evidence | Result |
