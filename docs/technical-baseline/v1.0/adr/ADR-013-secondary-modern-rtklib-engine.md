@@ -1,10 +1,10 @@
 # ADR-013-secondary-modern-rtklib-engine - Secondary modern RTKLIB benchmark engine in parallel with pinned v2.4.2-p13
 
-**Status:** Proposed (drafted 2026-12-22 in the December sprint; **owner approval
-to proceed recorded 2026-12-22** — see Approval record below. **R2 pin recorded
-2026-12-23** (demo5 b34k, see R2 pin amendment below): both candidates built
-isolated for provenance; evaluation runs remain gated by protocol v1 + R5
-blind guard — no Track A evaluation run executed yet)
+**Status:** Accepted (2026-12-23, owner-directed "go ahead" after recommendation;
+owner approval to proceed recorded 2026-12-22 — see Approval record below. **R2 pin
+recorded 2026-12-23** (demo5 b34k, see R2 pin amendment below). See Acceptance
+record at end. Gate 1 satisfied 2026-12-23; Track A evaluation authorised under
+protocol v1 + R5 blind guard. Gates 2/3/4/5 unchanged)
 **Date:** 2026-12-22
 **Supersedes:** nothing. **Amends execution of:** ADR-002 (pinned-engine baseline).
 **Requirements source:** `docs/research/phase14f-rover-integration-and-positioning-validation/phase14f_architecture_decision_requirements.md` (R1–R8).
@@ -146,3 +146,35 @@ parameters remain frozen per protocol v1 (candidate defaults verbatim,
 recorded in `.conf` before evaluation; option names per demo5 `options.c`,
 e.g. its FRQOPT is `l1+l2` style). No evaluation run has been executed under
 this pin yet; Gate 2/3/4/5 statuses unchanged.
+
+## Acceptance record (2026-12-23) — ACCEPTED, Gate 1 satisfied
+
+The owner directed acceptance ("go ahead") following the same-day ADR-014
+pattern (accept + execute the gated evidence). Basis recorded at acceptance:
+
+- **R2 pin:** demo5 b34k (`engine_id=rtklib_demo5_b34k`), commit
+  `55a0f2c742a605a3d27a90b17556b2cfdf98ad50`, subset manifest SHA-256
+  `8f6ccb6e…`; binaries `rnx2rtkp 30d03761…` (re-verified on disk at
+  acceptance), `convbin 61ed3046…`, `str2str 13a9f44a…`, `rtkrcv
+  7552a2c7…`; b34 documented fallback. Both candidates built isolated;
+  pinned p13 untouched.
+- **Smokes:** b34 reproduces archived p13 to <0.1 mm (GPS static);
+  demo5 runs clean with RMS drift 0.200 m from p13 (tuning difference RQ-A1
+  must quantify under the blind guard — drift is a finding to measure, not
+  a disqualifier recorded here).
+- **Truth gate (multiday preregistration §3) satisfied 2026-12-23:** WUM
+  products 120/120 gzip-clean; PRIDE PPP-AR 3.2.8 batch accepted with
+  106 usable station-days (6 stations; repeatability std 1.9–9.3 mm);
+  BKFP (all days) and UNEC (all days) excluded fail-closed with reasons
+  recorded in the preregistration acceptance record before any positioning
+  run. ROTI pre-positioning prep computed for all 24 days (pooled disturbed
+  share 0.14%–37.5% by day) with the existing Phase 14E machinery.
+- **Authorisation:** owner "go ahead" 2026-12-23 accepts this ADR and
+  authorises Track A execution under protocol v1 (locked configs, blind
+  FalseFixGuard, stop rule on any escape). Execution is isolated to derived
+  run directories under the data root; raw archives read-only;
+  `OPERATIONAL_APPROVED = FORBIDDEN` unchanged. Gate 2 (`<50 km`) remains
+  NOT MET (RQ-A2 blocked); Gates 3/4/5 unchanged.
+
+Track A execution scope and any deviations are recorded in
+`CURRENT_WORK.md` and the multiday preregistration deviation log.

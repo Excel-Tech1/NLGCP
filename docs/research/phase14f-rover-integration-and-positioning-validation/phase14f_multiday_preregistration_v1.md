@@ -140,3 +140,25 @@ omitted FUTY on DOY 070/102/112/122; counts 4–8 per day were wrong on rows
 unchanged** — recomputing the §2 tercile rule from the corrected inventory
 reproduces the identical 24-DOY list (hash above stands), and the corrected
 station-day total remains 126. No run had consumed the erroneous lists.
+
+**Truth-batch acceptance record (2026-12-23, pre-positioning):** WUM precise
+products verified complete and gzip-clean (120/120 files, 24 DOYs ×
+SP3/ATT/ERP/CLK/OSB). PRIDE PPP-AR 3.2.8 batch completed and accepted with
+**106 usable station-days** (ABFC 24, EKAK 24, PHRI 23, MGBO 21, FUTY 11,
+ULAG 3); per-station multi-day repeatability std 1.9–9.3 mm per ENU component
+(max 3D deviation ≤29.3 mm), antenna ΔH = 0.1710 m consistent PRIDE-vs-RINEX
+on every accepted day. **Exclusions recorded before any positioning run
+(§3.3, fail-closed):** BKFP00NGA all 9 table days — archive RINEX sparse/
+gappy (e.g. median 7 sats/epoch, 245 gaps; staging verified byte-identical
+to fresh conversion), PRIDE fixes ~0 ambiguities (Sig0 9.9–532 vs 1.9–3.7
+accepted), daily coordinates jump up to ~1.2 km, DOY092 file is Galileo-only
+partial-day (762 epochs to 08:41 UTC); UNEC00NGA all 11 table days — pinned
+PRIDE reports "no resolvable ambiguities" and writes no solution on every
+day despite 100% epoch availability. No new exclusion thresholds were
+invented; reasons are pinned-processor outputs and archive-file facts.
+ROTI pre-positioning prep (existing Phase 14E machinery, pooled per-epoch
+max across truth-usable stations): disturbed share (>0.5 TECU/min) by day
+ranges 0.14% (DOY021) to 37.5% (DOY051). Acceptance catalogue:
+`${NLGCP_DATA_ROOT}/working/pride-multiday/acceptance_catalogue.json`.
+Track A positioning arms remain gated by protocol v1 Gate 1 (ADR-013
+Accepted 2026-12-23 — see ADR-013 acceptance record).

@@ -1,0 +1,40 @@
+{
+  "verified_utc": "2026-12-24 (Phase B, this task)",
+  "azure_host": "nlgcp-research-vm",
+  "d08_report_sha256": "d4bf79ba64419d166f8e7e91fd54172522a735c2c360731a2d45fa9b0edb8195",
+  "evidence_sums_sha256": "4860c8379ed9594c12135dd0fb034b64fc8841146e537c9e99ecc45b430d5378",
+  "evidence_sums_selfcheck": "OK (sha256sum -c on VM)",
+  "images": [
+    {
+      "tag": "nlgcp-api:d08-20261224",
+      "full_id": "sha256:aa08c1b3a2f02dc7f14bf789e0f40271735aba9343816eb82fd2a4bf567d4e7c",
+      "expected_prefix": "aa08c1b3a2f0",
+      "repo_digests": ["nlgcp-api@sha256:aa08c1b3a2f02dc7f14bf789e0f40271735aba9343816eb82fd2a4bf567d4e7c"],
+      "os_arch": "linux/amd64",
+      "created": "2026-12-24T20:22:02.336114531Z",
+      "size_bytes": 387008980,
+      "match": true
+    },
+    {
+      "tag": "nlgcp-web:d08-20261224",
+      "full_id": "sha256:57667ff4ea1d970515c158d0b2fde440d87f13c61366be73d665ab10a8a04759",
+      "expected_prefix": "57667ff4ea1d",
+      "repo_digests": ["nlgcp-web@sha256:57667ff4ea1d970515c158d0b2fde440d87f13c61366be73d665ab10a8a04759"],
+      "os_arch": "linux/amd64",
+      "created": "2026-12-24T20:26:27.521328994Z",
+      "size_bytes": 344629156,
+      "match": true
+    },
+    {
+      "tag": "nlgcp-ingestor:d08-20261224",
+      "full_id": "sha256:8c919a57e715158fd42b592604580123e182be074286f5b16b02fa1ba2d0ab27",
+      "expected_prefix": "8c919a57e715",
+      "repo_digests": ["nlgcp-ingestor@sha256:8c919a57e715158fd42b592604580123e182be074286f5b16b02fa1ba2d0ab27"],
+      "os_arch": "linux/amd64",
+      "created": "2026-12-24T20:19:20.33501764Z",
+      "size_bytes": 32245260,
+      "match": true
+    }
+  ],
+  "note": "Azure-side identities verified read-only (format-limited inspect; no env values). No export performed: scanning cannot proceed without scanners (see report)."
+}

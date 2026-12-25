@@ -69,7 +69,7 @@ the escape preserved, never filtered.
 
 | Gate | Status |
 |---|---|
-| Gate 1 (ADR-013 + protocol + authorisation) | ADR-013 **Proposed** + this protocol drafted; R2 pin amendment and supervisor sign-off **pending** |
+| Gate 1 (ADR-013 + protocol + authorisation) | **SATISFIED 2026-12-23** (amendment note): ADR-013 Accepted (owner-directed), R2 pin recorded (demo5 b34k), Track A execution authorised ("go ahead" 2026-12-23) under this protocol's guards; execution isolated to derived data-root run directories. Original row at registration read Proposed/pending. |
 | Gate 2 (`<50 km` RINEX 3.04 dataset) | **NOT MET** (re-verified 2026-12-22: only 2011/2024 RINEX 2.11 archives; min baseline 105.6 km) |
 | Gate 3 (security) | Still blocked for non-loopback (SEC-01/02/06/10 OPEN; 9/14 RESOLVED_VERIFIED after sprint S2); Track A loopback unaffected |
 | Gate 4 (hardware/external) | BLOCKED — Track B only |

@@ -22,3 +22,25 @@
 | 9 | Medium/Low tail (79M/69L Trivy; 85M/14L/55N Grype) | Various | MEDIUM/LOW | Mixed | Yes | Same base-image class as above | Same controls | **Accept tail** as one residual entry; revisit at base refresh |
 
 **Scanner disagreement retained:** Grype rates perl-base Critical + wider HIGH set; Trivy rates perl-base High (different CVE set: CVE-2026-9538). Both current-DB results are recorded; neither is suppressed. **Bottom line for owner:** every API Critical/High is currently *unfixable upstream* — the decision is accept-and-monitor at each base refresh, or delay deployment until Debian publishes fixes. No API change is proposed in Phase 5E.
+
+---
+
+## Owner Decision and Formal Acceptance
+
+**Decision:** ACCEPTED — all nine documented residual-risk entries.
+
+**Accepted by:** Project Owner  
+**Approval date:** 2026-12-24  
+**Scope:** API image `be4d5b467afd`, including all Critical, High, Medium and Low residual findings documented above.
+
+**Conditions of acceptance:**
+1. Maintain private SSH-tunnel-only deployment exposure.
+2. Preserve the documented compensating security controls.
+3. Reassess findings at every API base-image refresh.
+4. Reassess immediately if new Critical findings appear.
+5. Review this acceptance within 90 days.
+6. Reopen affected findings when upstream fixes become available.
+
+This acceptance does not constitute approval for public production or operational Network RTK.
+
+**D02 owner acceptance: CLOSED.**
