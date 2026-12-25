@@ -1,5 +1,10 @@
 # Current Work
 
+## L40 frontend redesign — Phase 0 audit complete, awaiting owner approval (2026-12-25)
+
+Read-only Step 0/Phase 0 executed at HEAD `89474a2` (tree clean at start; handoff actually at repo-root `L40-design-handoff/`, 170 tracked files — not `design/L40-design-handoff/` per its README, conflict C-1). Read handoff `AGENTS.md` + all `docs/01–08`. Baseline: Vitest **129/129 (19 files)**, `tsc` clean, ESLint clean, production build PASS (29 routes). All handoff console routes already exist; 17-endpoint snapshot verified in `lib/api/client.ts`; replay progress real but **no gap-count field**; sign-in throttle real values (1s→30s cap, 429 at 10/15min) differ from design placeholders; installed Next is 16.3.2 vs declared 16.4.5. Reports: `L40_PHASE_0_FRONTEND_ARCHITECTURE_AND_DESIGN_AUDIT.md` + `L40_FRONTEND_IMPLEMENTATION_PLAN.md` (conflicts C-1…C-8, questions Q-1…Q-9, tests-to-change table). No application files modified; nothing staged/committed. Build regenerated `apps/web/next-env.d.ts` + `tsconfig.tsbuildinfo` (left in place, owner decision Q-9). **STOP before Phase 1/Step 1 pending owner answers/approval.** `OPERATIONAL_APPROVED = FORBIDDEN`.
+
+
 ## Git committed + AUD-17 benchmark executed (2026-12-25)
 
 Committed everything as `89474a2` (39 files, tree clean at commit time). AUD-17 full-day benchmark then executed inside the deployed API container on staged DOY011 (EKAK→PHRI, QC ACCEPT 2,880 epochs; DOY026 parity set not staged): static×2 + kinematic all `CORRECTION_GENERATION_COMPLETED` in ~8 s/run, RTCM byte-identical ×3 (535,684 B), no OOM — but cgroup peak hit the 512 MiB API cap exactly (536,870,912 B). Benchmark also surfaced/fixed (owner-approved `chmod o+r` on 24 BRDC files, 400→404) a deployed-path defect: API UID 65532 could not read nav data. Report: `research/sprint-2026/AUD17_FULL_DAY_BENCHMARK_REPORT.md`. D12 stays PASS* pending owner decision (accept full-day as-is / raise memory limit+redeploy / keep short-run). VM left running; deallocate in portal when idle per owner direction. `OPERATIONAL_APPROVED = FORBIDDEN`.

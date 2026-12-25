@@ -55,3 +55,12 @@ PASS* with the validated scope = short runs, and full-day is demonstrated
 feasible-but-at-cap, not declared validated routine operation.
 Evidence on VM: `~/nlgcp-deploy/D08-evidence-20261224/benchmark-aud17.log`,
 `run_benchmark.py`, `benchmark_aud17.py`, `screen_doys.py`.
+
+## Resolution (2026-12-25, owner chose option b)
+API memory limit raised 512M → 1G in `compose.deploy.yml` (commit `a847f12`),
+redeployed (exit 0, only `api` recreated, `MemoryLimit=1073741824`, `/health`
+200). Benchmark re-run on the new container: 3 full-day runs completed
+(~7.9 s each, RTCM byte-identical), sampled peak 327 MiB, cgroup
+`memory.peak` = 377,163,776 B (~360 MiB) — **well under the 1 GiB cap**.
+D12 remains PASS* pending the owner's formal scope acceptance for routine
+full-day reliance; the resource blocker is resolved.
