@@ -18,7 +18,7 @@ this work, no DNS has been configured, and nothing has been exposed publicly.
 | File | Purpose |
 |---|---|
 | `compose.yml` | Development/lab stack (all ports loopback) |
-| `infrastructure/deployment/compose.deploy.yml` | **Standalone** staging stack (WS2: `!override` ports proved ineffective on Compose v2.5.0): required secrets, genuinely unpublished data services, NGINX front, `api` read-only + 512M limit, digest-pinned DB images, authenticated Redis healthcheck |
+| `infrastructure/deployment/compose.deploy.yml` | **Standalone** staging stack (WS2: `!override` ports proved ineffective on Compose v2.5.0): required secrets, genuinely unpublished data services, NGINX front, `api` read-only + 1G limit (raised from 512M after AUD-17 benchmark hit the cap, 2026-12-25), digest-pinned DB images, authenticated Redis healthcheck |
 | `infrastructure/deployment/nginx.conf` | Same-origin proxy (`/api`, `/health` → API; `/` → web), security headers, TLS block commented until certificates exist |
 | `infrastructure/deployment/.env.deploy.example` | Template only — copy to `.env.deploy` on host (git-ignored), generate real secrets |
 | `infrastructure/deployment/scripts/deploy.sh` | Guarded deploy (confirmation + placeholder refusal) |
@@ -48,9 +48,12 @@ this work, no DNS has been configured, and nothing has been exposed publicly.
    Raw archives stay outside git and outside the container image.
 5. Workload scope (AUD-17): the validated supervised workload is short
    runs (UI default 60 epochs; the API enforces 1..2880 epochs, the
-   single-day dataset maximum). Full-day processing under the 512 MB API
-   cap is **not** validated — execute the benchmark procedure in the
-   Phase 3 report (§8) on the target host before relying on it.
+   single-day dataset maximum). Full-day benchmark executed 2026-12-25
+   (`AUD17_FULL_DAY_BENCHMARK_REPORT.md`): 2,880-epoch manager-pipeline
+   runs completed in ~8 s with byte-identical RTCM, but cgroup peak hit
+   the former 512 MB cap exactly; the API limit was therefore raised to
+   1G. Full-day reliance beyond the benchmarked DOY011 pipeline shape
+   remains supervised-research scope, not operational validation.
 
 ## Deploy (staging host, after prerequisites)
 
